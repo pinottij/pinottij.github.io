@@ -1244,8 +1244,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       hint_fall: 'Marked lifts drop soon after you land.',
       hint_slope: 'Run downhill to build speed.',
       hint_checkpoint: 'Street lamps are checkpoints. 30 tickets buy the Coat Chute back when you come back.',
-      hint_beacon: 'Touch the Beacon. The whole world will change.',
-      hint_seal: 'Outlined blocks turn solid once the Beacon is lit.',
+      hint_beacon: 'Climb up and touch the projector to light the Beacon. It opens new things in levels you already beat.',
+      hint_seal: 'See-through blocks like these turn solid after you light the Beacon.',
       hint_boss: 'Wait for the tell. Stomp only while it is dazed.',
       hint_flip: 'Touch the orb: amber and teal blocks trade places.',
       hint_shell: 'Stomp a Shell-Hider and its shell turns solid for a few seconds. Stand on it.',
@@ -1308,7 +1308,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       hint_ride: 'This platform sets off when you stand on it. Hop the blocks.',
       hint_raft: 'Rafts move only while you stand on them. Step off and they stop.',
       intro: 'Tap a stop and Gus walks there. Then press PLAY.',
-      beacon_lit: 'The Beacon is lit. Sealed blocks everywhere are now solid.',
+      beacon_lit: 'Switched on! Go through the door. The map will show what changed.',
       ending: 'The monster is down, but Dr. Nitrate still has Roxy. On to the next movie.',
       locked_relics: 'Needs {n} film reels',
       secret_found: 'Secret exit found!'
@@ -2501,6 +2501,41 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   function edgeOf(a, b) { var r = null; G.MAPDATA.edges.forEach(function (x) { if ((x.a === a && x.b === b) || (x.b === a && x.a === b)) r = x; }); return r; }
   function walkPt(aId, bId, d) { var e = edgeOf(aId, bId), p = road(e), L = p[p.length - 1][2]; return at(p, e.a === aId ? d : L - d).concat([L]); }
   function at(p, d) { for (var i = 1; i < p.length; i++) if (p[i][2] >= d) { var f = (d - p[i - 1][2]) / ((p[i][2] - p[i - 1][2]) || 1); f = Math.max(0, Math.min(1, f)); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * f, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * f, p[i - 1][3]]; } var l = p[p.length - 1]; return [l[0], l[1], l[3]]; }
+  // ---- where to go next. Every stop is judged by whether the road from it leads on to the world's last stop.
+  var CHANGED = { bridge: ['L2', 'L3B', 'W2_1', 'W2_4'], drain: ['W4_5'], gate: ['W5_2', 'W5_5', 'W6_3', 'W7_1'] };   // levels where a switch really opens something
+  function short(lv) { var t = G.SLOTS.names.levels[lv] || lv, m = /^Level [\w-]+/.exec(t); if (m) return m[0]; m = /^(\w-\w+) /.exec(t); return m ? 'Level ' + m[1] : t; }
+  function gateOf(lv, ex) { var r = null; ((G.LEVELS[lv] || {}).ents || []).forEach(function (e) { if (e.t === 'gate' && (e.exit || 'main') === ex) r = e; }); return r; }
+  M.mainMissing = function (lv) { return !!(gateOf(lv, 'main') && G.isCleared(lv, 'secret') && !G.isCleared(lv, 'main')); };
+  M.whereMain = function (lv) {
+    var a = gateOf(lv, 'secret'), b = gateOf(lv, 'main'); if (!a || !b) return 'Keep exploring.'; var dx = b.x - a.x, dy = b.y - a.y;
+    if (Math.abs(dx) < 26 && Math.abs(dy) < 26) return 'It is close to the secret door, just ' + (Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'to the right.' : 'to the left.') : (dy > 0 ? 'below it.' : 'above it.'));
+    return Math.abs(dx) >= Math.abs(dy) ? 'Go past the secret door and keep going ' + (dx > 0 ? 'right.' : 'left.') : 'Go past the secret door and keep going ' + (dy > 0 ? 'down.' : 'up.');
+  };
+  function backTo(lv) { return 'Go back to ' + short(lv) + '. You found its secret door, but the main exit opens the road ahead. ' + M.whereMain(lv); }
+  function lastStop() { var N = G.MAPDATA.nodes.filter(function (n) { return n.level; }), b = N.filter(function (n) { return n.type === 'boss'; }); return (b.length ? b : N)[(b.length ? b : N).length - 1]; }
+  function goal() {
+    var end = lastStop(), D = {}, q = [end.id]; D[end.id] = 0;
+    while (q.length) { var c = q.shift(); G.MAPDATA.edges.forEach(function (e) { if (e.b === c && D[e.a] === undefined && node(e.a).type !== 'warp') { D[e.a] = D[c] + 1; q.push(e.a); } }); }
+    var N = G.MAPDATA.nodes.filter(function (n) { return !n.test && (n.id === M.at || pathTo(n.id)); });
+    function best(f, k) { var L = N.filter(f).sort(function (a, b) { return (D[a.id] === undefined ? 99 : D[a.id]) - (D[b.id] === undefined ? 99 : D[b.id]); })[0]; return L ? { id: L.id, kind: k, level: L.level } : null; }
+    if (G.isCleared(end.level)) return best(function (n) { return n.type === 'warp' && n.to > (G.save.world || 0) && n.to !== 7; }, 'warp');
+    function fresh(n) { return n.level && !G.isCleared(n.level) && !nodeLocked(n); }
+    return best(function (n) { return fresh(n) && D[n.id] !== undefined; }, 'play') || best(fresh, 'play') || best(function (n) { return n.level && M.mainMissing(n.level); }, 'main');
+  }
+  M.goal = goal;
+  function changedHere(n) { return n.level && G.swOn(n.level) && !G.save.seen['chg_' + n.level] && CHANGED[G.swKey(n.level)].indexOf(n.level) >= 0; }
+  function andList(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+  function switchText(lv) {
+    var k = G.swKey(lv), nm = CHANGED[k].map(function (x) { return short(x).replace('Level ', ''); });
+    return (k === 'bridge' ? 'The Beacon is lit! See-through blocks are solid now, and sealed rooms are open' : k === 'drain' ? 'The swamp is drained! A sealed room is open' : 'The gates are open! Sealed walls are gone') + (k === 'bridge' ? ' in Levels 2 and 3B, and in Levels 2-1 and 2-4 in the next world.' : ' in Level' + (nm.length > 1 ? 's ' : ' ') + andList(nm) + '.');
+  }
+  function say() { M.msgQ = [].slice.call(arguments); var a = M.msgQ.shift(); M.msg = a[0]; M.msgT = a[1]; }
+  function lockedText(id) {
+    var why = null; G.MAPDATA.edges.forEach(function (e) { if (e.b === id && !edgeOpen(e) && e.need && !hiddenEdge(e) && !why) why = e.need.level; }); if (!why) return 'Locked for now.';
+    var wn = G.MAPDATA.nodes.filter(function (n) { return n.level === why; })[0], g = goal(); if (g && g.level && wn && wn.id !== M.at && !pathTo(wn.id)) why = g.level;
+    return M.mainMissing(why) ? 'Locked. ' + backTo(why) : 'Locked. Beat ' + short(why) + ' first.';
+  }
+  M._g = { lockedText: lockedText, short: short, switchText: switchText };
   function heroPt() { if (M.from) return walkPt(M.from, M.at, M.d); var n = node(M.at); return [n.x, n.y, 0]; }
 
   M.enter = function (info) {
@@ -2508,7 +2543,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     G.fade = 0;
     G.state = 'map'; G.paused = false; if (G.UI) G.UI.hideAll(); if (G.Audio) G.Audio.music('map');
     if (G.MAPS) { if (info && info.cleared) { for (var wi = 0; wi < G.MAPS.length; wi++) if (G.MAPS[wi].nodes.some(function (x) { return x.level === info.cleared; })) G.save.world = wi; } G.MAPDATA = G.MAPS[G.save.world || 0] || G.MAPS[0]; }
-    M.at = node(G.save.node) ? G.save.node : G.MAPDATA.start; M.from = null; M.path = []; M.msg = null; M.reveal = null; M.pan = null; M.taps.length = 0; M.dust.length = 0; M.popT = 9; M.zoom = 0; M.zk = 0; M.cam = null;
+    M.msgQ = []; M.tour = null; M.at = node(G.save.node) ? G.save.node : G.MAPDATA.start; M.from = null; M.path = []; M.msg = null; M.reveal = null; M.pan = null; M.taps.length = 0; M.dust.length = 0; M.popT = 9; M.zoom = 0; M.zk = 0; M.cam = null;
     var w = G.save.world || 0; M.card = null;
     if (M.lastWorld !== w && !(info && info.cleared)) M.card = { t: 0, w: w }; M.lastWorld = w;
     M.iris = { t: 0, dir: 1 };
@@ -2518,15 +2553,22 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
         M.popT = -0.55;
         var ne = G.MAPDATA.edges.filter(function (e) { return e.need && e.need.level === info.cleared && e.need.exit === info.exit && edgeOpen(e); });
         if (ne.length) { M.reveal = { es: ne, len: Math.max.apply(null, ne.map(function (e) { return road(e)[road(e).length - 1][2]; })), n: 0 }; M.revealT = -1.1; }
-        M.msg = info.exit === 'secret' ? G.SLOTS.lines.secret_found : 'New path open!'; M.msgT = 230; if (G.Audio && info.exit === 'secret') G.Audio.sfx('relic');
+        if (ne.length || info.exit === 'secret') { M.msg = info.exit === 'secret' ? G.SLOTS.lines.secret_found : 'New path open!'; M.msgT = 230; } if (G.Audio && info.exit === 'secret') G.Audio.sfx('relic');
       }
       if (n && n.type === 'boss' && info.isNew && G.UI) { G.UI.showEnding(); }
     }
+    M.next = goal();
+    var stuck = M.next && M.next.kind === 'main' ? [backTo(M.next.level), 1e9] : null, sn = info && info.cleared && node(M.at);
+    if (info && info.isNew && sn && sn.type === 'switch') {
+      if (G._swNew === false) { G.save.shards += 25; say(['The Beacon already changed these blocks, so here are 25 tickets instead.', 360]); }
+      else { say([switchText(sn.level), 620]); M.tour = { t: 0 }; M.zoom = 1; }
+      if (stuck) M.msgQ.push(stuck);
+    } else if (stuck) { if (M.msg) M.msgQ.push(stuck); else say(stuck); }
     if (!G.save.seen.intro) { G.save.seen.intro = 1; M.msg = G.SLOTS.lines.intro; M.msgT = 420; }
     G.save.node = M.at; G.persist();
     I.onKey = onKey;
   };
-  function go(id) { if (M.path.length || M.from) return; var p = pathTo(id); if (p && p.length) { M.reveal = null; M.pan = null; M.zoom = 0; M.rush = 1; M.path = p; step(); } else if (!p && G.Audio) G.Audio.sfx('hurt'); }
+  function go(id) { if (M.path.length || M.from) return; var p = pathTo(id); if (p && p.length) { M.reveal = null; M.pan = null; M.zoom = 0; M.rush = 1; M.path = p; M.msg = null; M.msgQ = []; M.tour = null; step(); } else if (!p) { if (G.Audio) G.Audio.sfx('hurt'); say([lockedText(id), 420]); } }
   function step() { var nx = M.path.shift(); if (!nx) { M.from = null; return; } M.from = M.at; M.at = nx; M.d = 0; G.save.node = nx; }
   function leave(cb) { var h = heroPt(); M.iris = { t: 0, dir: -1, x: h[0], y: h[1], cb: cb }; }
   function play() {
@@ -2616,8 +2658,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     if (n.type === 'switch') { var on = G.swOn(n.level); if (on) { ctx.fillStyle = 'rgba(255,226,140,' + (0.2 + 0.06 * Math.sin(t * 9)) + ')'; ctx.beginPath(); ctx.moveTo(x + 7, y - 15); ctx.lineTo(x + 74, y - 44); ctx.lineTo(x + 74, y + 6); ctx.fill(); glow(ctx, x + 7, y - 14, 16, '255,220,120', 0.6); } R.pic(ctx, on ? 'm_projon' : 'm_projoff', x, y + 5, (on ? 18.5 : 23) * k); }
     else if (n.type === 'vault') { R.pic(ctx, 'm_vault', x, y + 7, 34 * k); }
     else {
-      var im = !open || lock ? 'm_lock' : cl ? 'm_done' : n.type === 'secret' ? 'm_secret' : 'm_new';
-      if (open && !lock && !cl) { ctx.strokeStyle = n.type === 'secret' ? '#8fffe0' : '#ffd0a0'; for (var r = 0; r < 2; r++) { var u = (t * 0.7 + r / 2) % 1; ctx.globalAlpha = 0.7 * (1 - u); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x, y, 14 + u * 13, 6 + u * 6, 0, 0, 6.3); ctx.stroke(); } ctx.globalAlpha = 1; }
+      var half = cl && M.mainMissing(n.level), im = !open || lock ? 'm_lock' : cl && !half ? 'm_done' : n.type === 'secret' ? 'm_secret' : 'm_new';
+      if (open && !lock && (!cl || half)) { ctx.strokeStyle = n.type === 'secret' ? '#8fffe0' : '#ffd0a0'; for (var r = 0; r < 2; r++) { var u = (t * 0.7 + r / 2) % 1; ctx.globalAlpha = 0.7 * (1 - u); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x, y, 14 + u * 13, 6 + u * 6, 0, 0, 6.3); ctx.stroke(); } ctx.globalAlpha = 1; }
       R.pic(ctx, im, x, y + 9, 27 * k);
       if (n.type === 'boss') {
         var B = BOSS[n.level] || BOSS.L6;
@@ -2626,14 +2668,24 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       }
     }
     ctx.globalAlpha = 1;
+    if (open && changedHere(n)) newBadge(ctx, x + 16, y - 9);
     // a second door in this level is hinted by a small keyhole lamp; film reels found show under the stop
     if (open && ex.length > 1) { var got = G.isCleared(n.level, 'secret'); ctx.fillStyle = '#0c0a12'; ctx.beginPath(); ctx.arc(x - 14, y - 6, 3.6, 0, 6.3); ctx.fill(); ctx.fillStyle = got ? '#59f0c8' : '#4a4560'; ctx.beginPath(); ctx.arc(x - 14, y - 6, 2.4, 0, 6.3); ctx.fill(); if (got) glow(ctx, x - 14, y - 6, 8, '90,240,200', 0.5); }
     if (open && n.level && (G.LEVELS[n.level].ents || []).some(function (e) { return e.t === 'relic'; })) { var rb = G.save.relics[n.level] || 0; for (var i = 0; i < 3; i++) { var has = rb >> i & 1, rx = x + (i - 1) * 7.6, ry = y + 14.5; if (has) R.pic(ctx, 'm_reel', rx, ry, 7.6, { mid: 1 }); else { ctx.fillStyle = 'rgba(10,8,18,0.72)'; ctx.beginPath(); ctx.arc(rx, ry, 2.9, 0, 6.3); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 0.7; ctx.stroke(); } } }
   }
+  function nextArrow(ctx, X, Y, s, v) {   // bouncing NEXT sign over the stop, or on the edge of the screen when that stop is out of view
+    M.nextBtn = null; if (!M.next || M.from || M.reveal || (M.iris && M.iris.dir < 0)) return; var n = node(M.next.id); if (!n) return;
+    var up = n.type === 'warp' ? 38 : n.type === 'switch' ? 34 : n.id === M.at ? 36 : 14, x = X(n.x), y = Y(n.y - up) - 4 - Math.abs(Math.sin(M.t * 4)) * 7, m = 34, ex = Math.max(R.safe.l + m, Math.min(v.W - R.safe.r - m, x)), ey = Math.max(v.top + 34, Math.min(v.bot - 56, y)), off = Math.abs(ex - x) > 12 || Math.abs(ey - y) > 26, an = Math.PI / 2;
+    if (off) { x = ex; y = ey; an = Math.atan2(Y(n.y) - y, X(n.x) - x); M.nextBtn = { x: x - 30, y: y - 26, w: 60, h: 48 }; } 
+    ctx.fillStyle = '#1a0c10'; R.rr(ctx, x - 27, y - 25, 54, 20, 6); ctx.fill(); ctx.fillStyle = '#ffd447'; R.rr(ctx, x - 25, y - 23, 50, 16, 5); ctx.fill(); ctx.fillStyle = '#1a0c10'; ctx.font = R.font(12); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('NEXT', x, y - 14.5);
+    ctx.save(); ctx.translate(x + (off ? Math.cos(an) * 6 : 0), y + (off ? 4 : 0)); ctx.rotate(an); ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-5, -9); ctx.lineTo(-5, 9); ctx.closePath(); ctx.fillStyle = '#ffd447'; ctx.strokeStyle = '#1a0c10'; ctx.lineWidth = 3; ctx.stroke(); ctx.fill(); ctx.restore();
+  }
+  function newBadge(ctx, x, y) { var t = M.t; glow(ctx, x, y, 13, '120,255,225', 0.5 + 0.3 * Math.sin(t * 5)); ctx.fillStyle = '#0c0a12'; ctx.fillRect(x - 5, y - 5, 10, 10); ctx.fillStyle = '#59f0c8'; ctx.fillRect(x - 3.8, y - 3.8, 7.6, 7.6); ctx.fillStyle = '#0c0a12'; ctx.fillRect(x - 0.9, y - 2.8, 1.8, 3.4); ctx.fillRect(x - 0.9, y + 1.4, 1.8, 1.6); }
   function dim(ctx, k, x, y, w) { R.pic(ctx, k, x, y, w, { tint: '#0a0a18', ta: 0.62 }); }
 
   M.frame = function (dt) {
-    M.t += dt; if (M.msgT > 0 && --M.msgT === 0) M.msg = null;
+    M.t += dt; if (M.msgT > 0 && (M.msgT -= dt * 60) <= 0) { M.msg = null; M.msgT = 0; if (M.msgQ && M.msgQ.length) { var mq = M.msgQ.shift(); M.msg = mq[0]; M.msgT = mq[1]; } }
+    if (M.tour && !(G.UI && G.UI.open)) { M.tour.t += dt; if (M.tour.t > 6) { M.tour = null; M.zoom = 0; } }
     var busy = G.UI && G.UI.open, ctx = R.ctx, d = R.dpr, W = R.W, H = R.H, sf = R.safe, col = G.SLOTS.colors, wd = G.save.world || 0;
     if (M.card) { M.card.t += dt; if (M.taps.length && M.card.t > 0.3) M.card.t = 9; M.taps.length = 0; if (M.card.t > 2.1) { M.card = null; M.iris = { t: 0, dir: 1 }; } else { drawCard(ctx, d, W, H, M.card); return; } }
     if (!busy) M.popT += dt;
@@ -2675,6 +2727,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     vis.forEach(function (n) { var same = !M.from && n.id === M.at; if (!drawn && !same && n.y > hp[1] + 2) hero(); drawStop(ctx, n); if (same) hero(); }); if (!drawn) hero();
     if (LIFE[wd]) LIFE[wd](ctx, M.t);
     ctx.restore(); ctx.setTransform(d, 0, 0, d, 0, 0);
+    nextArrow(ctx, X, Y, s, v);
     bars(ctx, W, H, sf, col, s, X, Y, hp);
     if (M.iris) {
       M.iris.t += dt / (M.iris.dir > 0 ? 0.6 : 0.45); var it = Math.min(1, M.iris.t), hx = X(M.iris.x === undefined ? hp[0] : M.iris.x), hy = Y(M.iris.y === undefined ? hp[1] : M.iris.y) - 10 * s, mx = Math.hypot(Math.max(hx, W - hx), Math.max(hy, H - hy)) + 6, q = M.iris.dir > 0 ? it * it : (1 - it) * (1 - it), r = mx * q;
@@ -2686,8 +2739,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       if (hit(M.menuBtn, tp)) { G.UI.showTitle(); return; }
       if (hit(M.shopBtn, tp)) { G.UI.showShop(); return; }
       if (hit(M.recBtn, tp)) { G.UI.showRecords(); return; }
-      if (hit(M.viewBtn, tp)) { M.zoom = M.zoom ? 0 : 1; M.pan = null; if (G.Audio) G.Audio.sfx('ui'); return; }
+      if (hit(M.viewBtn, tp)) { M.zoom = M.zoom ? 0 : 1; M.pan = null; M.tour = null; if (G.Audio) G.Audio.sfx('ui'); return; }
       if (M.playBtn && hit(M.playBtn, tp)) { play(); return; }
+      if (M.nextBtn && hit(M.nextBtn, tp)) { if (M.next.id === M.at) M.pan = null; else go(M.next.id); return; }
       if (M.from) { M.rush = 2.4; return; }
       var best = null, bd = Math.max(30, 24 * s);
       vis.forEach(function (n) { var dd = Math.hypot(X(n.x) - tp.x, Y(n.y - 5) - tp.y); if (dd < bd) { bd = dd; best = n; } });
@@ -2709,7 +2763,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     var canPlay = (cur.level || cur.type === 'warp') && !M.from, mid = by + 27;
     M.playBtn = canPlay ? { x: rx - 116, y: mid - 18, w: 116, h: 36 } : null;
     if (canPlay) btn(ctx, M.playBtn, nodeLocked(cur) ? 'LOCKED' : cur.type === 'warp' ? 'GO' : 'PLAY', nodeLocked(cur) ? '#666' : '#ffd447', '#1a0c10', 17);
-    R.text(ctx, nm, lx, mid, port ? 13 : 17, '#fff');
+    var sub = M.from ? '' : cur.level && M.mainMissing(cur.level) ? 'Main exit not found yet' : cur.level && changedHere(cur) ? 'Something new opened in here' : '';
+    R.text(ctx, nm, lx, sub ? mid - 8 : mid, port ? 13 : 17, '#fff'); if (sub) R.text(ctx, sub, lx, mid + 11, port ? 11 : 13, '#ffd76a');
     var ty = by - 38; M.shopBtn = { x: lx, y: ty, w: 62, h: 30 }; M.recBtn = { x: lx + 70, y: ty, w: 82, h: 30 }; M.viewBtn = { x: rx - 92, y: ty, w: 92, h: 30 };
     btn(ctx, M.shopBtn, 'SHOP', '#ffd447', '#1a0c10', 13); btn(ctx, M.recBtn, 'RECORDS', '#3a2436', '#fff', 13); btn(ctx, M.viewBtn, M.zoom ? 'CLOSER' : 'WHOLE MAP', '#3a2436', '#fff', 12);
     if (M.msg && !(M.iris && M.iris.dir > 0 && M.iris.t < 0.5)) { ctx.font = R.font(15); var ls = wrap(ctx, M.msg, Math.min(W - 60, 560)), bw = 0; ls.forEach(function (l) { bw = Math.max(bw, ctx.measureText(l).width); }); ctx.fillStyle = 'rgba(12,8,18,0.86)'; R.rr(ctx, W / 2 - bw / 2 - 16, tb + 10, bw + 32, ls.length * 20 + 14, 10); ctx.fill(); ctx.strokeStyle = '#ffd76a'; ctx.lineWidth = 1.5; ctx.stroke(); ls.forEach(function (l, i) { R.text(ctx, l, W / 2, tb + 27 + i * 20, 15, '#fff', 'center'); }); }
@@ -3096,7 +3151,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     ses = { id: id, L: L, got: new Uint8Array(L.picks.length), cp: cp === undefined ? -1 : cp, w: null, cam: null, banner: null, bannerT: 0, clearT: 0, respawnT: 0, title: G.SLOTS.names.levels[id] || id, titleT: 110, test: !!opts.test, bank: 0, sw: opts.sw };
     G.state = 'level'; G.paused = false; G.fade = 1;
     spawn(opts.charm !== undefined ? opts.charm : G.save.charm, true);
-    if (!ses.test) { G.save.resume = { level: id, cp: ses.cp }; G.persist(); }
+    if (!ses.test) { G.save.resume = { level: id, cp: ses.cp }; if (G.swOn(id)) G.save.seen['chg_' + id] = 1; G.persist(); if (G.Map.mainMissing(id)) { ses.banner = 'Main exit not found yet. ' + G.Map.whereMain(id); ses.bannerT = 330; } }
     if (G.Audio) G.Audio.music(G.lookOf(id, def).music || def.music || 'a');
     if (G.UI) G.UI.hideAll();
   };
@@ -3140,7 +3195,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       else if (e === 'land' || e === 'jump') R.addFx(w.p.x + 6, w.p.y + 16, 4, 'rgba(255,255,255,0.7)', 30, 14);
       else if (e === 'djump') R.addFx(w.p.x + 6, w.p.y + 16, 8, 'rgba(255,255,255,0.85)', 55, 16);
       else if (e === 'checkpoint') { ses.cp = w.cp; commit(); if (!ses.test) { G.save.resume = { level: ses.id, cp: ses.cp }; G.persist(); } ses.banner = 'Checkpoint'; ses.bannerT = 70; }
-      else if (e === 'beacon') { if (!ses.test) { var swk = G.swKey(ses.id); G.save.swd = G.save.swd || {}; G.save.swd[swk] = true; if (swk === 'bridge') G.save.sw = true; G.persist(); } ses.banner = G.SLOTS.lines.beacon_lit; ses.bannerT = 260; }
+      else if (e === 'beacon') { if (!ses.test) { var swk = G.swKey(ses.id); G._swNew = !G.swOn(ses.id); G.save.swd = G.save.swd || {}; G.save.swd[swk] = true; if (swk === 'bridge') G.save.sw = true; G.persist(); } ses.banner = G.SLOTS.lines.beacon_lit; ses.bannerT = 260; }
       else if (e === 'getspecial') { ses.banner = G.SLOTS.lines['got_' + G.specialOf(ses.id)]; ses.bannerT = 210; }
       else if (e === 'special') R.addFx(ev[i + 1], ev[i + 2], 18, '#8dff7a', 140, 30);
       else if (e === 'pop') R.addFx(ev[i + 1], ev[i + 2], 8, '#ffe9b0', 70, 20);
