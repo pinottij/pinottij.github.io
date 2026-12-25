@@ -114,6 +114,7 @@ ul{padding-left:18px;margin:6px 0}
   /* (the heading and stakes keep their margins: the "Save · Settings" link sits beside them and must not touch them) */
   /* CLAUDE CALL (Dec 13): the wmany rule above is more specific and kept 48px / 6px gaps here, so the list overflowed at 375x667; same tight sizes as the short-phone list */
   .wpause .wmain.wmany{gap:3px}.wpause .wmain.wmany button{min-height:48px}
+  .wpause .wmain.wmost{grid-template-columns:1fr 1fr 1fr}.wpause .wmain.wmost button{padding:4px;text-align:center}.skin .wpause .wmain.wmost button:not(.armed){padding:4px;text-align:center;background-image:var(--face)!important;background-position:0 0;background-size:100% 100%} /* (eight rows and more: the Monster book from the first minute, Dec 25) */
   .wpause .wmain{margin-top:1px}.wpause .wback{margin-top:2px;margin-bottom:0}}
 .wpause .whelp{font-size:12px}
 .wpause .whelp ul{margin:2px 0}
@@ -342,7 +343,7 @@ div.uses{overflow:hidden;text-overflow:ellipsis}
 .reslog{font-size:13px;color:var(--dim)}
 .dexrow{display:flex;gap:10px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line)}.dexrow>div{flex:1;min-width:0}.dexrow .micon{margin:0}
 .dexrow.n .micon{filter:brightness(0) invert(.32)}.dexrow.s .micon{filter:grayscale(1) opacity(.7)}.dexrow.c>span.small{color:#9be3a0}
-.wplain p{margin:0 0 7px;font-size:14px;line-height:1.35}
+.wplain p{margin:0 0 5px;font-size:14px;line-height:1.35}
 #pre-lead button.on{border-color:#f2d16b}#pre-lead .onnm{display:flex;align-items:center;gap:6px;white-space:nowrap}#pre-lead .onnm .micon{flex:none;margin:0}#pre-lead .onnm b{overflow:hidden;text-overflow:ellipsis}#pre-lead .onnm+.type{margin-right:4px}
 #nick-in{width:100%;box-sizing:border-box;font:700 20px/1.2 inherit;font-size:20px;padding:12px;border-radius:10px;border:2px solid var(--line);background:#0d0b0a;color:var(--ink);margin:10px 0}.nickart .blob{width:112px;height:112px;margin:8px auto}
 #mvover{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 0;max-width:520px;margin:0 auto}
@@ -647,7 +648,14 @@ const CONFIG={
   //   guardMs: a battle ignores presses this long after it opens; a press that lands in it adds guardMore (at most guardMax in all).
   //   calmMs: a purchase must be confirmed by a press at least this long after the last one, and A does not restart a talk that has just closed.
   //   keeperLift: a Keeper of towns 2 to 7 gets as many levels as it takes to stand one above your best, this many at most.
-  playtest:{on:true,early:false,guardMs:900,guardMore:350,guardMax:2000,calmMs:600,keeperLift:3,nickMax:10,xpNote:.75},
+  playtest:{on:true,early:true,guardMs:900,guardMore:350,guardMax:2000,calmMs:600,keeperLift:3,nickMax:10,xpNote:.75,
+    // Justin, Dec 25 (card "Yes, all five"): early:true = the fixes from the first minute. firstTeams (only with early): t1 and t2, the first two trainers of
+    // Route 1, softened so that every starter can win alone, Mark at Lv 6 and Mira at Lv 8 (CLAUDE CALL: the numbers). {} = the teams in TRAINERS.
+    firstTeams:{t1:[['emberat',3],['mossling',3]],t2:[['puddlet',4],['cinderbug',4]],
+      // Kaelra: her same four, one or two levels up. Without the free hit after a knock-out she was a walkover (lost fights .63 -> .13, and
+      // Justin wants a challenge); this puts it back (.56; cleared by 69 / 86 / 99% of Fire / Water / Grass runs, before 76 / 99 / 100).
+      boss:[['diamondback',14],['puddlet',15],['emberat',14],['diamondback',15]]},
+    runeHelp:true}, // the starting-rune step says what each rune is good for (only with early)
   townsReact:{on:true},  // finish list 12: a freed monster on guard in every town whose gem is won, and Hale has something to say after each gem
   keeperClimax:{on:true,heals:3}, // finish list 11: Keepers 2 to 7 field grown teams with one monster that answers their weakness; Keepers 2 to 8 heal 3 times, not 2. false = the old teams
   pickMoves:{on:true},   // finish list 10: "Change moves" on the Summary page. false = always the last four learned
@@ -1379,8 +1387,12 @@ const CONTENT=(typeof window!=='undefined'&&window.__CONTENT)||{
     {bg:['meadow','hall','end_hale'],cast:[['townsfolk','diamondback','ph_light_a','mossling'],['trainer','mossling','trainer']],text:['Long ago, people and monsters lived side by side.','Then the Covenant of Chains came. Warriors who bound monsters with rune-chains and made them fight for power.','Now the Covenant rules every city. Only Ashford is still free.']},
     {name:'Professor Hale',bg:'end_hale',text:['I built the Rune for one reason. It only holds a monster that wants to stay.','If it stops trusting you, it leaves. The Covenant would call that weakness. I call it the whole point.','You chose your partner. Now prove to the world that trust beats chains.']},
     'lab',
-    {name:'{professor}',text:'Varn has picked too. {rival} takes {rivalMon}. Go easy on each other. Or don\'t, it\'s good data.'},
+    {name:'{professor}',text:'You know {rival}. Two doors down from you since you could both walk. He wants to be the strongest there is. Keep an eye on him for me.'},
+    {name:'{professor}',text:'{rival} has picked too. He takes {rivalMon}. Go easy on each other. Or don\'t, it\'s good data.'},
+    {name:'{rival}',text:'Yours has the edge on mine. I know. I\'ll win anyway.'},
     'battle',
+    {name:'{professor}',text:'Remember this one: Fire burns Grass, Grass drinks Water, Water puts out Fire. One monster can\'t cover all three, so catch a friend in the tall grass.'},
+    {name:'{professor}',text:'And when they\'re hurt, come back here and talk to me. I patch up the whole team, any time, no charge.'},
     {name:'{professor}',text:'Rock Town is held by Kaelra, the Covenant\'s quarry boss. Take her gem and the town is free. Off you go.'}
   ],
   towns:{
@@ -3125,10 +3137,11 @@ const climaxOn=t=>!!(CONFIG.keeperClimax&&CONFIG.keeperClimax.on&&t.climax);
 // (Not Kaelra, and not Malgrave: Justin set his levels. Never again once that Keeper has beaten you, S.lostTo: training must always help.) A player under the Keeper's own level meets the team as written; from there up its best is one level above yours.
 const keeperLift=(t,tm)=>{const P=CONFIG.playtest;if(!ptOn()||!(P.keeperLift>0)||!t.boss||!(t.area>=2&&t.area<=7)||(S.lostTo&&S.lostTo[t.id])||!S.party||!S.party.length)return tm;
   const n=clamp(Math.max(...S.party.map(m=>m.lvl))+1-Math.max(...tm.map(x=>x[1])),0,P.keeperLift);return n?tm.map(([sp,l])=>[sp,Math.min(50,l+n)]):tm};
+const firstTeam=t=>{const P=CONFIG.playtest;return P&&P.on&&P.early&&P.firstTeams&&own(P.firstTeams,t.id)?P.firstTeams[t.id]:null}; // (CONFIG.playtest.firstTeams)
 const teamMet=t=>SIM&&!SIM.lift?teamOf(t):keeperLift(t,teamOf(t)); // the team you are shown and fight. simRun() fights the team as written, like every number it is compared with, unless it is given lift:true
 const teamOf=t=>{ // the team as written
   if(t.exact){const own1=t.war&&t.lead&&S&&S.party?[[grown(rivalMon(),t.lead),t.lead]]:[];return (climaxOn(t)?t.climax:t.team).map(([sp,l])=>[sp,easeLv(t,l)]).concat(own1)} // a team from the CONTENT block is fought exactly as written
-  let tm=t.team.map(([sp,l])=>[sp,easeLv(t,l)]);const H=CONFIG.harder;
+  let tm=(firstTeam(t)||t.team).map(([sp,l])=>[sp,easeLv(t,l)]);const H=CONFIG.harder;
   if(H&&H.strongKeepers&&t.boss&&t.area){
     tm=tm.map(([sp,l])=>[sp,Math.min(50,l+(H.keeperLevels||0))]);
     if(H.keeperFifth&&tm.length>1){const top=tm[tm.length-1];tm=[...tm.slice(0,-1),[tm[1][0],Math.max(1,top[1]-1)],top]}
@@ -3147,6 +3160,7 @@ const lvlHeal=()=>CONFIG.levelUpHeal&&!(CONFIG.harder&&CONFIG.harder.chapterNoLe
 
 // short: the name on the map tag over their head (the full name `n` when there is none).
 const TRAINERS=[
+  // (t1, t2 and boss: CONFIG.playtest.firstTeams is what is fought while playtest.early is on; the teams here are the old ones. Dec 25)
   {id:'t1',n:'Cult Initiate',team:[['emberat',5],['mossling',6]]},   // no personal name (Varn is now the opening battle at the lab)
   {id:'t2',n:'Cult Initiate Mira',short:'Mira',team:[['puddlet',7],['diamondback',7]]},
   {id:'t3',n:'Cult Enforcer Drog',short:'Drog',team:[['emberat',8],['diamondback',9],['mossling',9]]},
@@ -4221,6 +4235,8 @@ const runePct=x=>Math.round((x-1)*100);
 const runeScoped=r=>!!(r.atk||r.def||r.hp||r.xp);
 const runeScopeTxt=()=>CONFIG.runeScope==='starter'?'starter only':'whole party';
 // A rune's effect in plain numbers (built from CONFIG.runes, so it cannot drift from the rules).
+// What a starting rune is good for, in plain words (the pick step, CONFIG.playtest.runeHelp).
+const RUNE_HELP={atk:'Every hit lands harder, so fights end sooner.',xp:'Your team levels up faster.',hp:'Everyone lasts longer before fainting.',walk:'You cross the map faster. No help in battle.',def:'Every hit you take hurts a little less.'};
 function runeEffect(id){
   const r=CONFIG.runes[id];if(!r)return'';
   if(r.off)return 'Needs a money system, which is not built yet. Cannot be picked.';
@@ -4353,9 +4369,9 @@ function buyItem(id,mapId){
   if(!shopOk()||!shopGoods(mapId).includes(id)||buyWhy(id,mapId)!==null)return false;
   S.money=coins()-priceOf(id,mapId);bagAdd(id,1);save();sfx('buy');return true;
 }
-// What the first win over trainer t pays (0: nothing). Read from the team as it is written (teamOf), so its highest level.
+// What the first win over trainer t pays (0: nothing). Read from the team as it is written (for firstTeams, the team it replaced: softer fights still pay the same), so its highest level.
 const payKind=t=>t.noStakes?'noStakes':t.boss?'keeper':t.forced||t.chapter?'cultist':'trainer';
-const trainerPay=t=>{if(t.war||t.rv)return 0;const M=CONFIG.money,top=Math.max(0,...teamOf(t).map(x=>Number.isFinite(x[1])?x[1]:0));return Math.max(0,Math.round(top*M.payPerLevel*(M.payKind[payKind(t)]||0)))};
+const trainerPay=t=>{if(t.war||t.rv)return 0;const M=CONFIG.money,top=Math.max(0,...(firstTeam(t)?t.team:teamOf(t)).map(x=>Number.isFinite(x[1])?x[1]:0));return Math.max(0,Math.round(top*M.payPerLevel*(M.payKind[payKind(t)]||0)))};
 const payLine=n=>`You got ${n} ${moneyWord()}.`;
 // The battle action 'item': its argument is "<item id>:<party index>" (a string, so it goes into the turn record as it is).
 const itemArg=a=>{if(typeof a!=='string')return null;const i=a.lastIndexOf(':'),id=a.slice(0,i),pi=Number(a.slice(i+1));return i>0&&own(ITEMS,id)&&Number.isInteger(pi)&&pi>=0?{id,pi}:null};
@@ -4726,6 +4742,7 @@ const SHELL_T={
   sumRuneStored:'Its numbers in storage. Your starting rune counts only for monsters in your party, so it is not in them.',
   sumXp:'XP',sumXpTo:'{n} XP to Lv {lvl}',sumXpMax:'Lv {lvl} is the top level.',
   sumMoves:'Moves',sumPow:'Power {p}',sumHit:'Hits {pct}',sumUses:'Uses {left}/{max}',
+  nameGive:'Give it a name',nameChange:'Change its name',nameChange2:'change name',
   sumUsesBack:'Any heal gives every use back. A level-up does not.',
   sumTrust:'Trust move',sumLocked:'Locked: {need}',
   sumRespect:'Respect',sumTickLow:'Low',sumTickMid:'Midpoint',sumTickTrust:'Trust',sumTickBond:'Bonded',
@@ -8683,7 +8700,7 @@ function menuDraw(){
     ${risk?`<div class="stakes">If you lose a battle today, <b>${ptOn()?dn(risk):nm(risk)}</b> is most likely to leave (respect ${Math.round(risk.respect)}).</div>`:''}`
     // (Fix round: Back is outside the list and sticky, like the list pages' Back: with every optional row on it stays on screen.)
     +(()=>{const L=menuItems(),btn=([id,label],i)=>`<button data-i="${i}" data-item="${id}" class="${id==='close'?'wback ':''}${i===u.i?'on':''}${id==='reset'&&u.armed?' armed':''}">${id==='reset'&&u.armed?'Tap Reset save again to confirm.':label}</button>`;
-      return `<div class="wmain${L.length>6?' wmany':''}">`+L.filter(x=>x[0]!=='close').map(btn).join('')+`</div>`+L.map((x,i)=>x[0]==='close'?btn(x,i):'').join('')})();
+      return `<div class="wmain${L.length>6?' wmany':''}${L.length>7?' wmost':''}">`+L.filter(x=>x[0]!=='close').map(btn).join('')+`</div>`+L.map((x,i)=>x[0]==='close'?btn(x,i):'').join('')})();
   }
   u.el.innerHTML=h;u.drawn=u.page;
   if(keep){const l=u.el.querySelector('#w-list');if(l)l.scrollTop=keep}
@@ -9131,8 +9148,8 @@ const respectHelp=()=>`<ul>
     <li>Equal level win: 1x. Stay in alone and beat a stronger foe: <b>3x</b>.</li>
     <li>Easy win vs lower level: 0.5x, never above the midpoint line. 10+ levels lower: nothing.</li>
     <li>Fainting: −${CONFIG.faintPenalty}. Fleeing: −${CONFIG.fleePenalty} to the active monster.</li>
-    <li>Lose a battle: the lowest-respect monster that fought leaves. Bonded (100) never leaves.</li>
-    <li>${CONFIG.starterBonded?'Your starter begins Bonded. ':''}Bonded monsters lose no respect for fainting or fleeing.</li>
+${ptOn()?'':`    <li>Lose a battle: the lowest-respect monster that fought leaves. Bonded (100) never leaves.</li>
+`}    <li>${CONFIG.starterBonded?'Your starter begins Bonded. ':''}Bonded monsters lose no respect for fainting or fleeing.</li>
     <li>Above Lv ${obeyCap()}, monsters under the midpoint may ignore commands. Gems raise the cap.</li>${tiersHelp()}
     <li>${CONFIG.xpDecayFromLevel>1?`From Lv ${CONFIG.xpDecayFromLevel}, XP`:'XP'} shrinks hard against foes below your level.</li></ul>`;
 
@@ -9259,7 +9276,7 @@ function sumBody(m,stored){
   h+=`</div>`;
   // Moves (and, when one of them is limited, how uses come back: healParty / the uses item refill them, a level-up does not)
   const tk=trustOf(m),ks=m.moves.filter(k=>own(MOVES,k)),lim=ks.concat(tk&&trustOk(m)?[tk]:[]).some(k=>maxUses(k)!==Infinity);
-  h+=`<h2>${shH('sumMoves')}</h2><div class="card" id="sum-moves">${ks.map(k=>sumMoveRow(m,k,false)).join('')}${tk&&own(MOVES,tk)?sumMoveRow(m,tk,true):''}${lim?`<div class="sumnote" id="sum-usesback">${shH('sumUsesBack')}</div>`:''}</div>${!stored&&S.screen==='party'&&ptOn()&&CONFIG.playtest.on?`<button id="nick-open" data-uid="${escAttr(m.uid)}" onclick="nickOpen(this.dataset.uid)">${nickOf(m)?'Change its name':'Give it a name'}</button>`:''}${!stored&&S.screen==='party'&&pickable(m)?`<button id="mv-open" data-uid="${escAttr(m.uid)}" onclick="mvOpen(this.dataset.uid)">Change moves</button>`:''}`;
+  h+=`<h2>${shH('sumMoves')}</h2><div class="card" id="sum-moves">${ks.map(k=>sumMoveRow(m,k,false)).join('')}${tk&&own(MOVES,tk)?sumMoveRow(m,tk,true):''}${lim?`<div class="sumnote" id="sum-usesback">${shH('sumUsesBack')}</div>`:''}</div>${!stored&&S.screen==='party'&&ptOn()&&CONFIG.playtest.on?`<button id="nick-open" data-uid="${escAttr(m.uid)}" onclick="nickOpen(this.dataset.uid)">${shH(nickOf(m)?'nameChange':'nameGive')}</button>`:''}${!stored&&S.screen==='party'&&pickable(m)?`<button id="mv-open" data-uid="${escAttr(m.uid)}" onclick="mvOpen(this.dataset.uid)">Change moves</button>`:''}`;
   // Respect: the meter with CONFIG's thresholds, the tier in words, what it does right now, what the marks mean
   const marks=sumMarks(m),tier=sumTier(m),v=m.bonded?CONFIG.bondAt:clamp(m.respect,0,CONFIG.bondAt),end=x=>x.at>=CONFIG.bondAt;
   h+=`<h2>${shH('sumRespect')}</h2><div class="card" id="sum-respect"><div class="lbl"><span class="sumtier" id="sum-tier" data-tier="${tier}">${shH(SUM_TIER[tier])}</span><span id="sum-resptxt">${m.bonded?'':Math.round(m.respect)+' / '+CONFIG.bondAt}</span></div>`
@@ -9681,15 +9698,15 @@ function render(){
   if(shellRender(a)){musicSync();return} // game shell: the title screen, an opening page, settings or a save page is up instead
   if(S.screen==='title'&&S.pick){
     // Step 2: the starting rune. Nothing is final until "Start".
-    const sp=S.pick.sp,m=mkStarter(sp,true),base=st(m),sel=S.pick.rune;
+    const sp=S.pick.sp,m=mkStarter(sp,true),base=st(m),sel=S.pick.rune,help=ptOn()&&CONFIG.playtest.early&&CONFIG.playtest.runeHelp;
     const eg=r=>{const a=[];[['atk','Attack'],['def','Defense'],['hp','Max HP']].forEach(([k,l])=>{if(r[k])a.push(`${l} ${base[k]} → ${Math.round(base[k]*r[k])}`)});return a.length?`<br>${SP[sp].n} at Lv ${CONFIG.starterLevel}: ${a.join(', ')}`:''};
     h=`<div class="pick"><h1>MONSTER WORLD WAR</h1><div class="sub">Into the Wild</div>
     <h2>Your starter</h2>${monCard(m,{hideXp:true,hideResp:true})}
     <button id="pick-back" class="rune" onclick="pickBack()">← Change starter</button>
     <h2>Starting rune</h2>
-    <div class="runeline">Pick one. Any rune works with any starter. It is permanent: it cannot be changed later.</div><div class="runegrid" id="pick-runes">`;
+    <div class="runeline">${help?'A rune is a small boost for every monster on your team, for the whole game. There is no wrong pick, but you cannot change it later. Not sure? Take HP.':'Pick one. Any rune works with any starter. It is permanent: it cannot be changed later.'}</div><div class="runegrid" id="pick-runes">`;
     Object.keys(CONFIG.runes).forEach(id=>{const r=CONFIG.runes[id];if(r.hide)return;
-      h+=`<button class="rune${sel===id?' sel':''}${r.off?' off':''}" data-rune="${id}" ${r.off?'disabled':`onclick="chooseRune('${id}')"`}><b>${r.n}</b>${sel===id?' ✓':''}<br><span class="small">${runeEffect(id)}${r.off?'':eg(r)}</span></button>`});
+      h+=`<button class="rune${sel===id?' sel':''}${r.off?' off':''}" data-rune="${id}" ${r.off?'disabled':`onclick="chooseRune('${id}')"`}><b>${r.n}</b>${sel===id?' ✓':''}<br>${help&&own(RUNE_HELP,id)?`<span class="small rhelp">${RUNE_HELP[id]}</span><br>`:''}<span class="small">${runeEffect(id)}${r.off||help?'':eg(r)}</span></button>`});
     h+=`</div><button class="primary rune" id="pick-go" ${sel?'':'disabled'} onclick="confirmPick()">${sel?`Start with ${SP[sp].n} · Starting rune: ${CONFIG.runes[sel].n}`:'Pick a starting rune first'}</button></div>`;
   }
   else if(S.screen==='title'&&saveStuck())h=stuckHtml(); // CONTENT safety: a save none of whose monsters exist in this build (see saveStuck)
@@ -9774,7 +9791,7 @@ function render(){
       const lim=k=>maxUses(k)!==Infinity,cnt=k=>`${usesLeft(m,k)}/${maxUses(k)}`,out=k=>lim(k)&&usesLeft(m,k)<=0;
       const tout=tok&&out(tk);
       const trust=tk?`<button class="wide trust${tout?' empty':''}" id="b-trust" data-ok="${tok?1:0}" ${tout?'disabled':dis} ${tok?`onclick="act('move','${tk}')"`:'aria-disabled="true" onclick="trustWhy()"'}>★ <b>${MOVES[tk].n}</b> <span class="type ${MOVES[tk].t}">${MOVES[tk].t}</span> <span class="small">${!tok?trustNeed(m):tout?`<span class="uses">${cnt(tk)}</span> · ${NO_USES}`:`pow ${MOVES[tk].p}${acc(tk)}${mu(tk)}${lim(tk)?` · <span class="uses">${cnt(tk)}</span>`:''}`}</span></button>`:'';
-      h+=`<div class="grid" id="b-moves">${m.moves.map(k=>`<button ${out(k)?'disabled class="empty"':dis} data-move="${k}" onclick="act('move','${k}')"><b>${MOVES[k].n}</b>${lim(k)?` <span class="small uses">${cnt(k)}</span>`:''}<br><span class="type ${MOVES[k].t}">${MOVES[k].t}</span> <span class="small">${out(k)?NO_USES:`${mu(k)&&MOVES[k].t.length>9?'':'pow '}${MOVES[k].p}${acc(k)}${mu(k)}`}</span></button>`).join('')}${trust}</div>
+      h+=`<div class="grid" id="b-moves">${m.moves.map(k=>`<button ${out(k)?'disabled class="empty"':dis} data-move="${k}" onclick="act('move','${k}')"><b>${MOVES[k].n}</b>${lim(k)?` <span class="small uses">${cnt(k)}</span>`:''}<br><span class="type ${MOVES[k].t}">${MOVES[k].t}</span> <span class="small">${out(k)?NO_USES:`${mu(k)&&(MOVES[k].t.length>9||acc(k))?'':'pow '}${MOVES[k].p}${acc(k)}${mu(k)}`}</span></button>`).join('')}${trust}</div>
       <div class="grid${B.kind==='wild'?(moneyOn()?' four':' three'):(moneyOn()?1:0)+(suitBtn?1:0)===2?' three':moneyOn()||suitBtn?' pair':''}" id="b-acts"><button ${dis} id="b-sw" onclick="act('menu','switch')">Switch</button>${moneyOn()?`<button ${dis} id="b-item" onclick="act('menu','items')">${ITEM_T.items}</button>`:''}
       ${suitBtn?`<button ${dis} id="b-suit" class="two" onclick="act('menu','suit')">${SUIT_T.btn}<br><span class="small">${SUIT_T.left.replace('{n}',suitLeft())}</span></button>`:''}
       ${B.kind==='wild'?`<button ${dis} id="b-rune"${runeNote()?' class="two"':''} onclick="act('catch')">${ptOn()?'Catch':'Rune'}${runeNote()?`<br><span class="small" id="b-rune-note">${runeNote()}</span>`:''}</button><button ${dis} onclick="act('run')">Run</button>`:''}</div>`;
@@ -9832,7 +9849,7 @@ function render(){
 function resultHtml(title){
   const f=B.foes&&B.foes[B.fi],t=B.trainer,q=t&&B.res==='win'?B.summary.find(l=>l.startsWith(t.n+': “')):null,coins=B.summary.find(l=>/^You got .*coins?\.$/.test(l));let top='';
   if(B.res==='caught'&&f)top=`<div class="card rescatch">${monBlob(f.sp)}<div><b>${SP[f.sp].n}</b> <span class="small">Lv ${f.lvl}</span> <span class="type ${SP[f.sp].t}">${SP[f.sp].t}</span>${B.isNew?'<span class="tag new">New in your book</span>':''}</div>
-    <div class="lbl"><span>Respect</span><span>${Math.round(f.respect)} / 100</span></div><div class="bar resp"><i style="width:${f.respect}%;background:#c9a14a"></i></div><div class="small">It doesn’t trust you yet. Fight beside it.</div>${S.party.some(m=>m.uid===f.uid)?`<button id="res-nick" class="small" data-uid="${escAttr(f.uid)}" onclick="nickOpen(this.dataset.uid)">${nickOf(f)?nm(f)+' · change name':'Give it a name'}</button>`:''}</div>`;
+    <div class="lbl"><span>Respect</span><span>${Math.round(f.respect)} / 100</span></div><div class="bar resp"><i style="width:${f.respect}%;background:#c9a14a"></i></div><div class="small">It doesn’t trust you yet. Fight beside it.</div>${S.party.some(m=>m.uid===f.uid)?`<button id="res-nick" class="small" data-uid="${escAttr(f.uid)}" onclick="nickOpen(this.dataset.uid)">${nickOf(f)?nm(f)+' · '+shH('nameChange2'):shH('nameGive')}</button>`:''}</div>`;
   // the story of it first: what happened to a monster that was freed, and the war (playtest: it was line 11 of the list)
   const beat=B.res==='win'&&t?[t.note,WAR_T.won].filter(x=>x&&B.summary.includes(x)):[];
   if(beat.length)top+=`<div class="card resbeat">${t.note&&t.lead&&f?monBlob(f.sp):''}${beat.map(x=>`<div>${x}</div>`).join('')}</div>`;
