@@ -277,6 +277,11 @@ div.uses{overflow:hidden;text-overflow:ellipsis}
 .scene .blob.enter{animation:benter .42s cubic-bezier(.2,1.3,.5,1) both}@keyframes benter{0%{transform:scale(.1);opacity:0;filter:brightness(4)}60%{filter:brightness(2.4);opacity:1}100%{filter:none}}
 .scene .blob.lunge-me{animation:bl-me .28s ease-out}@keyframes bl-me{50%{transform:translate(34px,-22px) scale(1.06)}}
 .scene .blob.lunge-foe{animation:bl-foe .28s ease-out}@keyframes bl-foe{50%{transform:translate(-34px,22px) scale(1.08)}}
+.scene .blob.cast-me{animation:bc-me .28s ease-out}@keyframes bc-me{35%{transform:translate(-7px,5px) scale(.94)}70%{transform:translate(8px,-5px) scale(1.05);filter:brightness(1.35)}}
+.scene .blob.cast-foe{animation:bc-foe .28s ease-out}@keyframes bc-foe{35%{transform:translate(7px,-5px) scale(.94)}70%{transform:translate(-8px,5px) scale(1.05);filter:brightness(1.35)}}
+#b-moves button{position:relative}
+#b-moves .mk{position:absolute;right:5px;top:-8px;padding:0 6px;border-radius:8px;font-size:10.5px;line-height:14px;font-weight:700;background:#2a2119;border:1px solid #c9a14a;color:#ffe2a0;pointer-events:none}
+#b-moves .mk.drain{border-color:#5fb56c;color:#b7f0bd}#b-moves .mk.reckless{border-color:#d8693c;color:#ffc2a0}#b-moves .mk.fury{border-color:#c94f6a;color:#ffc0cc}#b-moves .mk.quick{border-color:#5aa6d8;color:#bfe6ff}
 .scene .blob.gone{opacity:0;transform:translateY(46%) scaleY(.35);transition:transform .5s ease-in,opacity .42s ease-in .1s}
 .scene .blob.held{filter:brightness(1.5) sepia(1) hue-rotate(5deg) saturate(1.6);transform:scale(.62)}
 .scene .blob.held.gone{transform:scale(0);filter:brightness(3)}
@@ -332,6 +337,8 @@ div.uses{overflow:hidden;text-overflow:ellipsis}
 .tag.new{background:#f2d16b;color:#2a1c00;font-weight:700}
 .scene.steady .stakes,.scene.steady .runeline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scene.steady .log{height:78px;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;position:relative}.scene.steady .log::before{content:'';position:absolute;inset:0 0 auto;height:13px;background:linear-gradient(#0f0826 25%,transparent)}
+/* CLAUDE CALL (cold playtest, Dec 25): at 390x844 with the catch-chance line, three log lines (23px each) plus padding did not fit the 78px box, so the top one was cut and faded. Tighter line gap and padding fit all three; the fade only ever sat over a cut line, so it is off here. Presentation only. */
+@media (min-height:701px){.scene.steady .log{padding-top:5px;padding-bottom:5px}.scene.steady .log div{margin:1px 0}.scene.steady .log::before{display:none}}
 @media (max-height:700px){.scene.steady .log{height:70px}}@media (max-height:600px){.scene.steady .log{height:46px}}
 .rescatch{text-align:center}.rescatch .blob{width:128px;height:128px;margin:2px auto 6px}.rescatch .lbl,.rescatch .bar{max-width:240px;margin-left:auto;margin-right:auto}
 .resbeat{text-align:center;font-size:17px;line-height:1.35}.resbeat .blob{width:128px;height:128px;margin:2px auto 8px;transform:scaleX(-1)}
@@ -961,6 +968,14 @@ const CONFIG={
     bigUses:8,
     trustUses:4
   },
+  // CLAUDE CALL (power moves audit, Dec 26): what a move can do besides damage (`kind` in CONTENT.moves). Foes' moves the same. No dice, nothing
+  // new in the save. on:false = every move is only its power, as before.
+  moveKinds:{on:true,
+    reckless:1.2,recoil:.25,   // reckless: hits this much harder, and the attacker loses this share of what it dealt (never its last HP)
+    finisher:1.35,             // finisher: this much harder on a target at half HP or less
+    fury:1.35,                 // fury: this much harder while the attacker is at half HP or less
+    drain:.34},                // drain: the attacker heals this share of what it dealt.   (quick: goes first, whatever the speeds)
+  moveFx:{on:true},            // every move is drawn as what it is (MOVE_FX, FX_SHAPES). false = a ball flies over and bursts, as before
   // CLAUDE CALL (finish list 1, Dec 22): foes learn slowly. A foe gets the moves its line learns at `from` or later
   // `lag` levels late, so the new moves are something your monsters have first. Wild ones the same
   // (a caught one catches up at once: movesCatchUp). off = foes learn exactly when yours do.
@@ -1307,53 +1322,106 @@ const CONTENT=(typeof window!=='undefined'&&window.__CONTENT)||{
     }
   },
   // ===== Moves to Lv 50 (finish list 1, Dec 22) [Claude, delegated Dec 17]: every line learns at 22 (power 55, own type, no use limit),
-  // 30 (65, a surprise type) and 40 (85, own type; under the trust move's 90). Each line's older entries are copied unchanged; later stages copy stage 1.
+  // 30 (65, a surprise type) and 40 (85, own type; under the trust move's 90). Later stages copy stage 1.
+  // Power moves audit (Justin, Dec 26): every line now has its own set, picked to fit its body. Each move kept the type and the power of the one
+  // it replaced, so the numbers did not move. New: one move at 14 with a trick (`kind`, CONFIG.moveKinds), and tricks on many at 22 and 40.
+  // fx: the shape it is drawn with (FX_SHAPES). The Lv 14 entry stands BEFORE the big move on purpose: a monster keeps the last four of this list.
+  // Renamed or swapped a move here? Add the old id to MOVES_WAS, so a monster in an old save gets the new one.
   moves:{
-    cinderfang:{name:'Cinder Fang',type:'Fire',power:55}, emberspit:{name:'Ember Spit',type:'Fire',power:65}, hellroar:{name:'Hell Roar',type:'Fire',power:85},
-    undertow:{name:'Undertow',type:'Water',power:55}, backwash:{name:'Backwash',type:'Water',power:65}, drowningwall:{name:'Drowning Wall',type:'Water',power:85},
-    bramblecoil:{name:'Bramble Coil',type:'Grass',power:55}, rootlash:{name:'Root Lash',type:'Grass',power:65}, elderbloom:{name:'Elder Bloom',type:'Grass',power:85},
-    fossilcrush:{name:'Fossil Crush',type:'Rock',power:55}, gravelspray:{name:'Gravel Spray',type:'Rock',power:65}, quakestomp:{name:'Quake Stomp',type:'Rock',power:85},
-    staticfang:{name:'Static Fang',type:'Electricity',power:55}, loosecurrent:{name:'Loose Current',type:'Electricity',power:65}, stormcall:{name:'Storm Call',type:'Electricity',power:85},
-    gravechill:{name:'Grave Chill',type:'Ghost',power:55}, coldhand:{name:'Cold Hand',type:'Ghost',power:65}, lastrattle:{name:'Last Rattle',type:'Ghost',power:85},
-    cometram:{name:'Comet Ram',type:'Light',power:55}, paleflash:{name:'Pale Flash',type:'Light',power:65}, dawnbreaker:{name:'Dawnbreaker',type:'Light',power:85},
-    nightrend:{name:'Night Rend',type:'Dark',power:55}, blackdrip:{name:'Black Drip',type:'Dark',power:65}, riftmaw:{name:'Rift Maw',type:'Dark',power:85},
-    stampede:{name:'Stampede',type:'Normal',power:65}
+    cinderfang:{name:'Cinder Fang',type:'Fire',power:55,fx:'fangs',kind:'finisher'}, emberspit:{name:'Ember Spit',type:'Fire',power:65,fx:'shot'}, hellroar:{name:'Hell Roar',type:'Fire',power:85,fx:'roar',kind:'fury'},
+    undertow:{name:'Undertow',type:'Water',power:55,fx:'vortex',kind:'drain'}, backwash:{name:'Backwash',type:'Water',power:65,fx:'wave'}, drowningwall:{name:'Drowning Wall',type:'Water',power:85,fx:'wave'},
+    bramblecoil:{name:'Bramble Coil',type:'Grass',power:55,fx:'coil',kind:'drain'}, rootlash:{name:'Root Lash',type:'Grass',power:65,fx:'lash'}, elderbloom:{name:'Elder Bloom',type:'Grass',power:85,fx:'bloom'},
+    fossilcrush:{name:'Fossil Crush',type:'Rock',power:55,fx:'slam',kind:'finisher'}, gravelspray:{name:'Gravel Spray',type:'Rock',power:65,fx:'breath'}, quakestomp:{name:'Quake Stomp',type:'Rock',power:85,fx:'stomp'},
+    staticfang:{name:'Static Fang',type:'Electricity',power:55,fx:'fangs',kind:'finisher'}, loosecurrent:{name:'Loose Current',type:'Electricity',power:65,fx:'beam'}, stormcall:{name:'Storm Call',type:'Electricity',power:85,fx:'bolt'},
+    gravechill:{name:'Grave Chill',type:'Ghost',power:55,fx:'wisps',kind:'fury'}, coldhand:{name:'Cold Hand',type:'Ghost',power:65,fx:'hand'}, lastrattle:{name:'Last Rattle',type:'Ghost',power:85,fx:'roar',kind:'fury'},
+    cometram:{name:'Comet Ram',type:'Light',power:55,fx:'slam',kind:'reckless'}, paleflash:{name:'Pale Flash',type:'Light',power:65,fx:'flash'}, dawnbreaker:{name:'Dawnbreaker',type:'Light',power:85,fx:'beam'},
+    nightrend:{name:'Night Rend',type:'Dark',power:55,fx:'claws',kind:'finisher'}, blackdrip:{name:'Black Drip',type:'Dark',power:65,fx:'rain'}, riftmaw:{name:'Rift Maw',type:'Dark',power:85,fx:'fangs'},
+    stampede:{name:'Stampede',type:'Normal',power:65,fx:'stomp'},
+    gore:{name:'Gore',type:'Normal',power:50,fx:'horns'}, nibble:{name:'Nibble',type:'Normal',power:35,fx:'fangs'}, scratch:{name:'Scratch',type:'Normal',power:35,fx:'claws'},
+    wingslap:{name:'Wing Slap',type:'Normal',power:35,fx:'wings'}, shellbump:{name:'Shell Bump',type:'Normal',power:35,fx:'slam'}, tailflick:{name:'Tail Flick',type:'Normal',power:35,fx:'tail'},
+    tailslam:{name:'Tail Slam',type:'Normal',power:50,fx:'tail'}, flipperslap:{name:'Flipper Slap',type:'Normal',power:35,fx:'tail'}, neckswing:{name:'Neck Swing',type:'Normal',power:50,fx:'tail'},
+    headbutt:{name:'Headbutt',type:'Normal',power:35,fx:'slam'}, stingerjab:{name:'Stinger Jab',type:'Normal',power:35,fx:'darts'}, grasp:{name:'Grasp',type:'Normal',power:35,fx:'hand'},
+    clobber:{name:'Clobber',type:'Normal',power:50,fx:'slam'}, shellspin:{name:'Shell Spin',type:'Normal',power:50,fx:'tail'}, nip:{name:'Nip',type:'Normal',power:35,fx:'fangs'},
+    maul:{name:'Maul',type:'Normal',power:50,fx:'claws'}, scuttle:{name:'Scuttle',type:'Normal',power:35,fx:'pincers'}, wingbeat:{name:'Wing Beat',type:'Normal',power:50,fx:'wings'},
+    squeeze:{name:'Squeeze',type:'Normal',power:50,fx:'coil'}, chainswing:{name:'Chain Swing',type:'Normal',power:50,fx:'tail'}, tuskswing:{name:'Tusk Swing',type:'Normal',power:50,fx:'horns'},
+    hoofkick:{name:'Hoof Kick',type:'Normal',power:35,fx:'stomp'}, antlertoss:{name:'Antler Toss',type:'Normal',power:50,fx:'horns'}, rake:{name:'Rake',type:'Normal',power:50,fx:'claws'},
+    flashpounce:{name:'Flash Pounce',type:'Fire',power:40,fx:'claws',kind:'quick'}, tarspit:{name:'Tar Spit',type:'Fire',power:40,fx:'shot'}, boarrush:{name:'Boar Rush',type:'Fire',power:50,fx:'slam',kind:'reckless'},
+    boilingtar:{name:'Boiling Tar',type:'Fire',power:70,fx:'wave'}, burningtusk:{name:'Burning Tusk',type:'Fire',power:55,fx:'horns',kind:'finisher'}, tarpitblaze:{name:'Tar Pit Blaze',type:'Fire',power:85,fx:'spikes'},
+    emberleech:{name:'Ember Leech',type:'Fire',power:40,fx:'lash',kind:'drain'}, furnacespray:{name:'Furnace Spray',type:'Fire',power:70,fx:'breath'}, magmapincer:{name:'Magma Pincer',type:'Fire',power:55,fx:'pincers',kind:'finisher'},
+    meltdown:{name:'Meltdown',type:'Fire',power:85,fx:'slam',kind:'reckless'}, sailglare:{name:'Sail Glare',type:'Fire',power:40,fx:'flash'}, heatstroke:{name:'Heatstroke',type:'Fire',power:45,fx:'breath',kind:'fury'},
+    scorchwave:{name:'Scorch Wave',type:'Fire',power:70,fx:'wave'}, searingjaw:{name:'Searing Jaw',type:'Fire',power:55,fx:'fangs',kind:'finisher'}, solarsail:{name:'Solar Sail',type:'Fire',power:85,fx:'beam'},
+    ashbreath:{name:'Ash Breath',type:'Fire',power:40,fx:'breath'}, lastcoal:{name:'Last Coal',type:'Fire',power:45,fx:'shot',kind:'fury'}, hollowblaze:{name:'Hollow Blaze',type:'Fire',power:70,fx:'spikes'},
+    smother:{name:'Smother',type:'Fire',power:55,fx:'hand',kind:'drain'}, voidpyre:{name:'Void Pyre',type:'Fire',power:85,fx:'vortex',kind:'fury'},
+    tidecharge:{name:'Tide Charge',type:'Water',power:40,fx:'slam',kind:'quick'}, skitter:{name:'Skitter',type:'Water',power:40,fx:'claws',kind:'quick'}, brinepincer:{name:'Brine Pincer',type:'Water',power:55,fx:'pincers',kind:'finisher'},
+    swarmtide:{name:'Swarm Tide',type:'Water',power:85,fx:'wave'}, mudspit:{name:'Mud Spit',type:'Water',power:40,fx:'shot'}, mudleech:{name:'Mud Leech',type:'Water',power:40,fx:'lash',kind:'drain'},
+    mudslide:{name:'Mudslide',type:'Water',power:70,fx:'wave'}, bogsnap:{name:'Bog Snap',type:'Water',power:55,fx:'fangs',kind:'finisher'}, swallowwhole:{name:'Swallow Whole',type:'Water',power:85,fx:'fangs',kind:'drain'},
+    inkjet:{name:'Ink Jet',type:'Water',power:40,fx:'breath'}, siphon:{name:'Siphon',type:'Water',power:40,fx:'lash',kind:'drain'}, whorlcutter:{name:'Whorl Cutter',type:'Water',power:70,fx:'vortex'},
+    tentaclewrap:{name:'Tentacle Wrap',type:'Water',power:55,fx:'coil',kind:'finisher'}, maelstrom:{name:'Maelstrom',type:'Water',power:85,fx:'vortex'}, surfacerush:{name:'Surface Rush',type:'Water',power:40,fx:'wave',kind:'quick'},
+    deepbreath:{name:'Deep Breath',type:'Water',power:55,fx:'breath',kind:'fury'}, leviathanwave:{name:'Leviathan Wave',type:'Water',power:85,fx:'wave',kind:'fury'}, waverider:{name:'Wave Rider',type:'Water',power:50,fx:'wave',kind:'reckless'},
+    geyser:{name:'Geyser',type:'Water',power:70,fx:'spikes'}, reefcrush:{name:'Reef Crush',type:'Water',power:55,fx:'slam',kind:'finisher'}, blackbubble:{name:'Black Bubble',type:'Water',power:40,fx:'shot'},
+    falselight:{name:'False Light',type:'Water',power:40,fx:'flash',kind:'drain'}, pressurecrush:{name:'Pressure Crush',type:'Water',power:70,fx:'vortex'}, needlemaw:{name:'Needle Maw',type:'Water',power:55,fx:'fangs',kind:'finisher'},
+    abyssalgulp:{name:'Abyssal Gulp',type:'Water',power:85,fx:'fangs',kind:'drain'},
+    leafambush:{name:'Leaf Ambush',type:'Grass',power:40,fx:'claws',kind:'quick'}, sapdrain:{name:'Sap Drain',type:'Grass',power:40,fx:'lash',kind:'drain'}, timberclaw:{name:'Timber Claw',type:'Grass',power:55,fx:'claws',kind:'fury'},
+    timberfall:{name:'Timberfall',type:'Grass',power:85,fx:'rain',kind:'reckless'}, leafdart:{name:'Leaf Dart',type:'Grass',power:40,fx:'darts'}, firstflight:{name:'First Flight',type:'Grass',power:40,fx:'wings',kind:'quick'},
+    featherstorm:{name:'Feather Storm',type:'Grass',power:70,fx:'darts'}, talonrake:{name:'Talon Rake',type:'Grass',power:55,fx:'claws',kind:'finisher'}, canopydive:{name:'Canopy Dive',type:'Grass',power:85,fx:'slam',kind:'reckless'},
+    blur:{name:'Blur',type:'Grass',power:40,fx:'claws',kind:'quick'}, razorwings:{name:'Razor Wings',type:'Grass',power:70,fx:'wings'}, needledrain:{name:'Needle Drain',type:'Grass',power:55,fx:'darts',kind:'drain'},
+    ferncyclone:{name:'Fern Cyclone',type:'Grass',power:85,fx:'vortex'}, seedshot:{name:'Seed Shot',type:'Grass',power:40,fx:'gun'}, thorncharge:{name:'Thorn Charge',type:'Grass',power:50,fx:'horns',kind:'reckless'},
+    briarhorn:{name:'Briar Horn',type:'Grass',power:55,fx:'horns',kind:'finisher'}, sporepuff:{name:'Spore Puff',type:'Grass',power:40,fx:'rain'}, rotfeed:{name:'Rot Feed',type:'Grass',power:40,fx:'coil',kind:'drain'},
+    moldstorm:{name:'Mold Storm',type:'Grass',power:70,fx:'rain'}, graveroots:{name:'Grave Roots',type:'Grass',power:55,fx:'spikes',kind:'drain'}, corpsebloom:{name:'Corpse Bloom',type:'Grass',power:85,fx:'bloom',kind:'fury'},
+    rollingstone:{name:'Rolling Stone',type:'Rock',power:50,fx:'slam',kind:'reckless'}, tailclub:{name:'Tail Club',type:'Rock',power:55,fx:'tail',kind:'finisher'}, shardspit:{name:'Shard Spit',type:'Rock',power:45,fx:'darts'},
+    diamonddash:{name:'Diamond Dash',type:'Rock',power:40,fx:'slam',kind:'quick'}, gemfang:{name:'Gem Fang',type:'Rock',power:55,fx:'fangs',kind:'finisher'}, crystalspine:{name:'Crystal Spine',type:'Rock',power:85,fx:'spikes'},
+    skullrush:{name:'Skullrush',type:'Rock',power:50,fx:'slam',kind:'reckless'}, cavein:{name:'Cave-In',type:'Rock',power:75,fx:'rain'}, skullquake:{name:'Skull Quake',type:'Rock',power:85,fx:'stomp'},
+    denrage:{name:'Den Rage',type:'Rock',power:45,fx:'claws',kind:'fury'}, stonepaw:{name:'Stone Paw',type:'Rock',power:55,fx:'hand',kind:'finisher'}, mountainroar:{name:'Mountain Roar',type:'Rock',power:85,fx:'roar',kind:'fury'},
+    crystalfeed:{name:'Crystal Feed',type:'Rock',power:40,fx:'spikes',kind:'drain'}, geodeburst:{name:'Geode Burst',type:'Rock',power:75,fx:'darts'}, amethystmaw:{name:'Amethyst Maw',type:'Rock',power:55,fx:'fangs',kind:'finisher'},
+    monolith:{name:'Monolith',type:'Rock',power:85,fx:'spikes'},
+    staticdash:{name:'Static Dash',type:'Electricity',power:40,fx:'slam',kind:'quick'}, thagomizer:{name:'Thagomizer',type:'Electricity',power:55,fx:'tail',kind:'finisher'}, lightningdive:{name:'Lightning Dive',type:'Electricity',power:40,fx:'slam',kind:'quick'},
+    statictalon:{name:'Static Talon',type:'Electricity',power:55,fx:'claws',kind:'finisher'}, thunderhead:{name:'Thunderhead',type:'Electricity',power:85,fx:'bolt',kind:'reckless'}, hexspark:{name:'Hex Spark',type:'Electricity',power:40,fx:'gaze'},
+    livewire:{name:'Live Wire',type:'Electricity',power:40,fx:'lash',kind:'drain'}, shockcoil:{name:'Shock Coil',type:'Electricity',power:70,fx:'coil'}, stormeye:{name:'Storm Eye',type:'Electricity',power:85,fx:'gaze',kind:'fury'},
+    phantomfin:{name:'Phantom Fin',type:'Ghost',power:40,fx:'tail'}, bloodscent:{name:'Blood Scent',type:'Ghost',power:45,fx:'fangs',kind:'finisher'}, palejaws:{name:'Pale Jaws',type:'Ghost',power:55,fx:'fangs',kind:'drain'},
+    extincthunger:{name:'Extinct Hunger',type:'Ghost',power:85,fx:'fangs',kind:'finisher'}, corpsecandle:{name:'Corpse Candle',type:'Ghost',power:40,fx:'wisps'}, soulsip:{name:'Soul Sip',type:'Ghost',power:40,fx:'wisps',kind:'drain'},
+    shootingstar:{name:'Shooting Star',type:'Light',power:40,fx:'slam',kind:'quick'}, starfall:{name:'Starfall',type:'Light',power:85,fx:'rain'}, stardapple:{name:'Star Dapple',type:'Light',power:40,fx:'rain'},
+    dawnstep:{name:'Dawn Step',type:'Light',power:40,fx:'stomp',kind:'quick'}, crownflare:{name:'Crown Flare',type:'Light',power:70,fx:'beam'}, starantler:{name:'Star Antler',type:'Light',power:55,fx:'horns',kind:'finisher'},
+    nightfeed:{name:'Night Feed',type:'Dark',power:40,fx:'fangs',kind:'drain'}, blackdust:{name:'Black Dust',type:'Dark',power:40,fx:'rain'}, silentswoop:{name:'Silent Swoop',type:'Dark',power:40,fx:'wings',kind:'quick'},
+    eclipsewings:{name:'Eclipse Wings',type:'Dark',power:70,fx:'wings'}, dreamdrain:{name:'Dream Drain',type:'Dark',power:55,fx:'wisps',kind:'drain'}, totaleclipse:{name:'Total Eclipse',type:'Dark',power:85,fx:'vortex',kind:'finisher'},
+    hollowstare:{name:'Hollow Stare',type:'Dark',power:40,fx:'gaze'}, winterhunger:{name:'Winter Hunger',type:'Dark',power:45,fx:'claws',kind:'finisher'}, famineclaw:{name:'Famine Claw',type:'Dark',power:55,fx:'claws',kind:'drain'},
+    faminehowl:{name:'Famine Howl',type:'Dark',power:85,fx:'roar',kind:'fury'}, shadowdart:{name:'Shadow Dart',type:'Dark',power:40,fx:'darts'}, blackoutcharge:{name:'Blackout Charge',type:'Dark',power:50,fx:'horns',kind:'reckless'},
+    hornednight:{name:'Horned Night',type:'Dark',power:85,fx:'horns',kind:'reckless'}
   },
   species:{
-    cindrake:{learn:[[1,'tackle'],[1,'ember'],[8,'bite'],[11,'flamelash'],[22,'cinderfang'],[30,'loosecurrent'],[40,'hellroar']]}, // Wildfire
-    brookit:{learn:[[1,'tackle'],[1,'bubble'],[8,'bite'],[11,'tidecrash'],[22,'undertow'],[30,'gravelspray'],[40,'drowningwall']]}, // Riptide
-    sprigler:{learn:[[1,'tackle'],[1,'vinesnap'],[8,'bite'],[11,'thornburst'],[22,'bramblecoil'],[30,'backwash'],[40,'elderbloom']]}, // Mossaurus
-    emberat:{learn:[[1,'tackle'],[4,'ember'],[13,'flamelash'],[22,'cinderfang'],[30,'stampede'],[40,'hellroar']]}, // Tarog
-    cinderbug:{learn:[[1,'tackle'],[4,'ember'],[13,'flamelash'],[22,'cinderfang'],[30,'rootlash'],[40,'hellroar']]}, // Cinderbug
-    mossling:{learn:[[1,'tackle'],[4,'vinesnap'],[13,'thornburst'],[22,'bramblecoil'],[30,'gravelspray'],[40,'elderbloom']]}, // Groveloth
-    archwing:{learn:[[1,'tackle'],[4,'vinesnap'],[13,'thornburst'],[22,'bramblecoil'],[30,'paleflash'],[40,'elderbloom']]}, // Archwing
-    puddlet:{learn:[[1,'tackle'],[4,'bubble'],[13,'tidecrash'],[22,'undertow'],[30,'stampede'],[40,'drowningwall']]}, // Tidebite
-    mudlurk:{learn:[[1,'tackle'],[4,'bubble'],[13,'tidecrash'],[22,'undertow'],[30,'rootlash'],[40,'drowningwall']]}, // Mudlurk
-    pebblor:{learn:[[1,'tackle'],[1,'rocktoss'],[12,'boulderslam'],[22,'fossilcrush'],[30,'stampede'],[40,'quakestomp']]}, // Boulderdillo
-    diamondback:{learn:[[1,'tackle'],[1,'rocktoss'],[8,'bite'],[12,'boulderslam'],[22,'fossilcrush'],[30,'rootlash'],[40,'quakestomp']]}, // Diamondback
-    staticback:{learn:[[1,'tackle'],[1,'spark'],[8,'bite'],[12,'thundercrash'],[22,'staticfang'],[30,'gravelspray'],[40,'stormcall']]}, // Staticback
-    p2a:{learn:[[1,'tackle'],[4,'bubble'],[13,'tidecrash'],[22,'undertow'],[30,'coldhand'],[40,'drowningwall']]}, // Whorlet
-    p2b:{learn:[[1,'tackle'],[1,'bubble'],[8,'bite'],[12,'tidecrash'],[22,'undertow'],[30,'loosecurrent'],[40,'drowningwall']]}, // Nessling
-    p2c:{learn:[[1,'tackle'],[1,'rocktoss'],[12,'boulderslam'],[22,'fossilcrush'],[30,'emberspit'],[40,'quakestomp']]}, // Bonknot
-    p2d:{learn:[[1,'tackle'],[4,'vinesnap'],[13,'thornburst'],[22,'bramblecoil'],[30,'loosecurrent'],[40,'elderbloom']]}, // Fernfly
-    ph_fire_a1:{learn:[[1,'tackle'],[1,'ember'],[8,'bite'],[12,'flamelash'],[22,'cinderfang'],[30,'gravelspray'],[40,'hellroar']]}, // Sailscorch
-    ph_fire_b1:{learn:[[1,'tackle'],[1,'ember'],[8,'bite'],[12,'flamelash'],[22,'cinderfang'],[30,'blackdrip'],[40,'hellroar']]}, // Ashmaw
-    ph_water_a1:{learn:[[1,'tackle'],[1,'bubble'],[8,'bite'],[12,'tidecrash'],[22,'undertow'],[30,'gravelspray'],[40,'drowningwall']]}, // Tortide
-    ph_water_b1:{learn:[[1,'tackle'],[1,'bubble'],[8,'bite'],[12,'tidecrash'],[22,'undertow'],[30,'loosecurrent'],[40,'drowningwall']]}, // Gloomgill
-    ph_grass_a1:{learn:[[1,'tackle'],[1,'vinesnap'],[8,'bite'],[12,'thornburst'],[22,'bramblecoil'],[30,'paleflash'],[40,'elderbloom']]}, // Frillsprout
-    ph_grass_b1:{learn:[[1,'tackle'],[1,'vinesnap'],[8,'bite'],[12,'thornburst'],[22,'bramblecoil'],[30,'coldhand'],[40,'elderbloom']]}, // Rotbloom
-    ph_rock_a1:{learn:[[1,'tackle'],[1,'rocktoss'],[8,'bite'],[12,'boulderslam'],[22,'fossilcrush'],[30,'stampede'],[40,'quakestomp']]}, // Cavecub
-    ph_rock_b1:{learn:[[1,'tackle'],[1,'rocktoss'],[8,'bite'],[12,'boulderslam'],[22,'fossilcrush'],[30,'blackdrip'],[40,'quakestomp']]}, // Geodread
-    ph_electricity_a1:{learn:[[1,'tackle'],[1,'spark'],[8,'bite'],[12,'thundercrash'],[22,'staticfang'],[30,'paleflash'],[40,'stormcall']]}, // Joltdactyl
-    ph_electricity_b1:{learn:[[1,'tackle'],[1,'spark'],[8,'bite'],[12,'thundercrash'],[22,'staticfang'],[30,'coldhand'],[40,'stormcall']]}, // Hexcoil
-    ph_ghost_a1:{learn:[[1,'tackle'],[1,'ph_ghost_1'],[8,'bite'],[12,'ph_ghost_2'],[22,'gravechill'],[30,'backwash'],[40,'lastrattle']]}, // Driftfin
-    ph_ghost_b1:{learn:[[1,'tackle'],[1,'ph_ghost_1'],[8,'bite'],[12,'ph_ghost_2'],[22,'gravechill'],[30,'emberspit'],[40,'lastrattle']]}, // Wickwight
-    ph_light_a1:{learn:[[1,'tackle'],[1,'ph_light_1'],[8,'bite'],[12,'ph_light_2'],[22,'cometram'],[30,'emberspit'],[40,'dawnbreaker']]}, // Commut
-    ph_light_b1:{learn:[[1,'tackle'],[1,'ph_light_1'],[8,'bite'],[12,'ph_light_2'],[22,'cometram'],[30,'rootlash'],[40,'dawnbreaker']]}, // Dawnfawn
-    ph_dark_a1:{learn:[[1,'tackle'],[1,'ph_dark_1'],[8,'bite'],[12,'ph_dark_2'],[22,'nightrend'],[30,'coldhand'],[40,'riftmaw']]}, // Umbrite
-    ph_dark_b1:{learn:[[1,'tackle'],[1,'ph_dark_1'],[8,'bite'],[12,'ph_dark_2'],[22,'nightrend'],[30,'loosecurrent'],[40,'riftmaw']]}, // Hushwing
-    ph_dark_c1:{learn:[[1,'tackle'],[1,'ph_dark_1'],[8,'bite'],[14,'ph_dark_2'],[22,'nightrend'],[30,'gravelspray'],[40,'riftmaw']]}, // Wendigaunt
-    ph_dark_d1:{learn:[[1,'tackle'],[1,'ph_dark_1'],[8,'bite'],[14,'ph_dark_2'],[22,'nightrend'],[30,'rootlash'],[40,'riftmaw']]} // Hornshade
+    cindrake:{learn:[[1,'tackle'],[1,'ember'],[8,'bite'],[14,'flashpounce'],[11,'flamelash'],[22,'cinderfang'],[30,'loosecurrent'],[40,'hellroar']]}, // Wildfire
+    brookit:{learn:[[1,'tackle'],[1,'bubble'],[8,'gore'],[14,'tidecharge'],[11,'tidecrash'],[22,'undertow'],[30,'gravelspray'],[40,'drowningwall']]}, // Riptide
+    sprigler:{learn:[[1,'tackle'],[1,'vinesnap'],[8,'bite'],[14,'leafambush'],[11,'thornburst'],[22,'bramblecoil'],[30,'backwash'],[40,'elderbloom']]}, // Mossaurus
+    emberat:{learn:[[1,'tackle'],[4,'tarspit'],[14,'boarrush'],[13,'boilingtar'],[22,'burningtusk'],[30,'stampede'],[40,'tarpitblaze']]}, // Tarog
+    cinderbug:{learn:[[1,'nibble'],[4,'ember'],[14,'emberleech'],[13,'furnacespray'],[22,'magmapincer'],[30,'rootlash'],[40,'meltdown']]}, // Cinderbug
+    mossling:{learn:[[1,'scratch'],[4,'vinesnap'],[14,'sapdrain'],[13,'thornburst'],[22,'timberclaw'],[30,'gravelspray'],[40,'timberfall']]}, // Groveloth
+    archwing:{learn:[[1,'wingslap'],[4,'leafdart'],[14,'firstflight'],[13,'featherstorm'],[22,'talonrake'],[30,'paleflash'],[40,'canopydive']]}, // Archwing
+    puddlet:{learn:[[1,'shellbump'],[4,'bubble'],[14,'skitter'],[13,'tidecrash'],[22,'brinepincer'],[30,'stampede'],[40,'swarmtide']]}, // Tidebite
+    mudlurk:{learn:[[1,'tailflick'],[4,'mudspit'],[14,'mudleech'],[13,'mudslide'],[22,'bogsnap'],[30,'rootlash'],[40,'swallowwhole']]}, // Mudlurk
+    pebblor:{learn:[[1,'shellbump'],[1,'rocktoss'],[14,'rollingstone'],[12,'boulderslam'],[22,'tailclub'],[30,'stampede'],[40,'quakestomp']]}, // Boulderdillo
+    diamondback:{learn:[[1,'tackle'],[1,'shardspit'],[8,'bite'],[14,'diamonddash'],[12,'boulderslam'],[22,'gemfang'],[30,'rootlash'],[40,'crystalspine']]}, // Diamondback
+    staticback:{learn:[[1,'tackle'],[1,'spark'],[8,'tailslam'],[14,'staticdash'],[12,'thundercrash'],[22,'thagomizer'],[30,'gravelspray'],[40,'stormcall']]}, // Staticback
+    p2a:{learn:[[1,'shellbump'],[4,'inkjet'],[14,'siphon'],[13,'whorlcutter'],[22,'tentaclewrap'],[30,'coldhand'],[40,'maelstrom']]}, // Whorlet
+    p2b:{learn:[[1,'flipperslap'],[1,'bubble'],[8,'neckswing'],[14,'surfacerush'],[12,'tidecrash'],[22,'deepbreath'],[30,'loosecurrent'],[40,'leviathanwave']]}, // Nessling
+    p2c:{learn:[[1,'headbutt'],[1,'rocktoss'],[14,'skullrush'],[12,'cavein'],[22,'fossilcrush'],[30,'emberspit'],[40,'skullquake']]}, // Bonknot
+    p2d:{learn:[[1,'stingerjab'],[4,'leafdart'],[14,'blur'],[13,'razorwings'],[22,'needledrain'],[30,'loosecurrent'],[40,'ferncyclone']]}, // Fernfly
+    ph_fire_a1:{learn:[[1,'tackle'],[1,'sailglare'],[8,'bite'],[14,'heatstroke'],[12,'scorchwave'],[22,'searingjaw'],[30,'gravelspray'],[40,'solarsail']]}, // Sailscorch
+    ph_fire_b1:{learn:[[1,'grasp'],[1,'ashbreath'],[8,'clobber'],[14,'lastcoal'],[12,'hollowblaze'],[22,'smother'],[30,'blackdrip'],[40,'voidpyre']]}, // Ashmaw
+    ph_water_a1:{learn:[[1,'shellbump'],[1,'bubble'],[8,'shellspin'],[14,'waverider'],[12,'geyser'],[22,'reefcrush'],[30,'gravelspray'],[40,'drowningwall']]}, // Tortide
+    ph_water_b1:{learn:[[1,'nip'],[1,'blackbubble'],[8,'bite'],[14,'falselight'],[12,'pressurecrush'],[22,'needlemaw'],[30,'loosecurrent'],[40,'abyssalgulp']]}, // Gloomgill
+    ph_grass_a1:{learn:[[1,'headbutt'],[1,'seedshot'],[8,'gore'],[14,'thorncharge'],[12,'thornburst'],[22,'briarhorn'],[30,'paleflash'],[40,'elderbloom']]}, // Frillsprout
+    ph_grass_b1:{learn:[[1,'grasp'],[1,'sporepuff'],[8,'clobber'],[14,'rotfeed'],[12,'moldstorm'],[22,'graveroots'],[30,'coldhand'],[40,'corpsebloom']]}, // Rotbloom
+    ph_rock_a1:{learn:[[1,'scratch'],[1,'rocktoss'],[8,'maul'],[14,'denrage'],[12,'boulderslam'],[22,'stonepaw'],[30,'stampede'],[40,'mountainroar']]}, // Cavecub
+    ph_rock_b1:{learn:[[1,'scuttle'],[1,'shardspit'],[8,'bite'],[14,'crystalfeed'],[12,'geodeburst'],[22,'amethystmaw'],[30,'blackdrip'],[40,'monolith']]}, // Geodread
+    ph_electricity_a1:{learn:[[1,'wingslap'],[1,'spark'],[8,'wingbeat'],[14,'lightningdive'],[12,'thundercrash'],[22,'statictalon'],[30,'paleflash'],[40,'thunderhead']]}, // Joltdactyl
+    ph_electricity_b1:{learn:[[1,'stingerjab'],[1,'hexspark'],[8,'squeeze'],[14,'livewire'],[12,'shockcoil'],[22,'staticfang'],[30,'coldhand'],[40,'stormeye']]}, // Hexcoil
+    ph_ghost_a1:{learn:[[1,'nip'],[1,'phantomfin'],[8,'bite'],[14,'bloodscent'],[12,'ph_ghost_2'],[22,'palejaws'],[30,'backwash'],[40,'extincthunger']]}, // Driftfin
+    ph_ghost_b1:{learn:[[1,'grasp'],[1,'corpsecandle'],[8,'chainswing'],[14,'soulsip'],[12,'ph_ghost_2'],[22,'gravechill'],[30,'emberspit'],[40,'lastrattle']]}, // Wickwight
+    ph_light_a1:{learn:[[1,'tackle'],[1,'ph_light_1'],[8,'tuskswing'],[14,'shootingstar'],[12,'ph_light_2'],[22,'cometram'],[30,'emberspit'],[40,'starfall']]}, // Commut
+    ph_light_b1:{learn:[[1,'hoofkick'],[1,'stardapple'],[8,'antlertoss'],[14,'dawnstep'],[12,'crownflare'],[22,'starantler'],[30,'rootlash'],[40,'dawnbreaker']]}, // Dawnfawn
+    ph_dark_a1:{learn:[[1,'scratch'],[1,'ph_dark_1'],[8,'bite'],[14,'nightfeed'],[12,'ph_dark_2'],[22,'nightrend'],[30,'coldhand'],[40,'riftmaw']]}, // Umbrite
+    ph_dark_b1:{learn:[[1,'wingslap'],[1,'blackdust'],[8,'wingbeat'],[14,'silentswoop'],[12,'eclipsewings'],[22,'dreamdrain'],[30,'loosecurrent'],[40,'totaleclipse']]}, // Hushwing
+    ph_dark_c1:{learn:[[1,'grasp'],[1,'hollowstare'],[8,'rake'],[13,'winterhunger'],[14,'ph_dark_2'],[22,'famineclaw'],[30,'gravelspray'],[40,'faminehowl']]}, // Wendigaunt
+    ph_dark_d1:{learn:[[1,'scratch'],[1,'shadowdart'],[8,'gore'],[13,'blackoutcharge'],[14,'ph_dark_2'],[22,'nightrend'],[30,'rootlash'],[40,'hornednight']]} // Hornshade
   },
   // ===== v1.0 story and people: [Claude, delegated by Justin Dec 17] (docs/CREATIVE-BIBLE.md). Justin vetoes on his playthrough. =====
   // Varn's four fights (finish list 7). Each waits on one whole row of one map; you cannot pass it before you have beaten him there.
@@ -1387,7 +1455,7 @@ const CONTENT=(typeof window!=='undefined'&&window.__CONTENT)||{
     {bg:['meadow','hall','end_hale'],cast:[['townsfolk','diamondback','ph_light_a','mossling'],['trainer','mossling','trainer']],text:['Long ago, people and monsters lived side by side.','Then the Covenant of Chains came. Warriors who bound monsters with rune-chains and made them fight for power.','Now the Covenant rules every city. Only Ashford is still free.']},
     {name:'Professor Hale',bg:'end_hale',text:['I built the Rune for one reason. It only holds a monster that wants to stay.','If it stops trusting you, it leaves. The Covenant would call that weakness. I call it the whole point.','You chose your partner. Now prove to the world that trust beats chains.']},
     'lab',
-    {name:'{professor}',text:'You know {rival}. Two doors down from you since you could both walk. He wants to be the strongest there is. Keep an eye on him for me.'},
+    {name:'{professor}',text:'You know {rival}. He\'s lived two doors down from you since you could both walk. He wants to be the strongest there is. Keep an eye on him for me.'},
     {name:'{professor}',text:'{rival} has picked too. He takes {rivalMon}. Go easy on each other. Or don\'t, it\'s good data.'},
     {name:'{rival}',text:'Yours has the edge on mine. I know. I\'ll win anyway.'},
     'battle',
@@ -1405,7 +1473,7 @@ const CONTENT=(typeof window!=='undefined'&&window.__CONTENT)||{
          {say:{spot:'Boss says no visitors. Boss says a lot, actually.',beaten:'Go on in. I was asleep. That\'s my story.'}},
          {say:{spot:'Stone keeps its mouth shut. You should learn from it.',beaten:'Fine. Even stone breaks.'}},
          {say:{spot:'We dig, they haul. That\'s how the quarry works.',beaten:'They stopped hauling. They\'re all watching you.'}},
-         {say:{spot:'Kaelra\'s right behind this door. You won\'t see her.',beaten:'She\'s going to hear about this. From everybody.'}}],
+         {say:{spot:'Kaelra\'s just past me. You won\'t get that far.',beaten:'She\'s going to hear about this. From everybody.'}}],
        keeper:{say:{spot:'You walked through my quarry like you own it. Nobody owns stone.',
               challenge:'Kaelra, the Quarry Boss, cracks her knuckles on her pickaxe haft. Holds the Rock Gem.',
               beaten:'Stone breaks the same for everyone. Take it. The Covenant will want it back.',
@@ -2178,6 +2246,59 @@ function cPicSet(v,label){
   return o;
 }
 // --- moves ---
+// What a move does besides its damage (CONFIG.moveKinds): tag = on the battle button, txt = on the Summary and Change moves pages.
+const MOVE_KINDS={quick:{tag:'goes first',txt:'Goes first.'},drain:{tag:'heals you',txt:'Heals the attacker for a third of the damage.'},reckless:{tag:'recoil',txt:'Hits harder, but hurts the attacker too.'},
+  finisher:{tag:'finisher',txt:'Hits harder when the target is at half HP or less.'},fury:{tag:'comeback',txt:'Hits harder when the attacker is at half HP or less.'}};
+const kindOf=k=>{const C=CONFIG.moveKinds,m=MOVES[k];return C&&C.on&&m&&m.k&&cHas(MOVE_KINDS,m.k)?m.k:null};
+// How much harder move k hits right now, from monster a on monster d. Pure: no dice.
+const kindMul=(a,d,k)=>{const q=kindOf(k),C=CONFIG.moveKinds;return q==='reckless'?C.reckless:q==='finisher'&&d.hp*2<=st(d).hp?C.finisher:q==='fury'&&a.hp*2<=st(a).hp?C.fury:1};
+// Moves that a line knew before Dec 26 and what stands in their place now, by line (stage 1). Old saves only: see movesSwap().
+const MOVES_WAS={brookit:{bite:'gore'},
+  emberat:{ember:'tarspit',flamelash:'boilingtar',cinderfang:'burningtusk',hellroar:'tarpitblaze'},
+  cinderbug:{tackle:'nibble',flamelash:'furnacespray',cinderfang:'magmapincer',hellroar:'meltdown'},
+  mossling:{tackle:'scratch',bramblecoil:'timberclaw',elderbloom:'timberfall'},
+  archwing:{tackle:'wingslap',vinesnap:'leafdart',thornburst:'featherstorm',bramblecoil:'talonrake',elderbloom:'canopydive'},
+  puddlet:{tackle:'shellbump',undertow:'brinepincer',drowningwall:'swarmtide'},
+  mudlurk:{tackle:'tailflick',bubble:'mudspit',tidecrash:'mudslide',undertow:'bogsnap',drowningwall:'swallowwhole'},
+  pebblor:{tackle:'shellbump',fossilcrush:'tailclub'},
+  diamondback:{rocktoss:'shardspit',fossilcrush:'gemfang',quakestomp:'crystalspine'},
+  staticback:{bite:'tailslam',staticfang:'thagomizer'},
+  p2a:{tackle:'shellbump',bubble:'inkjet',tidecrash:'whorlcutter',undertow:'tentaclewrap',drowningwall:'maelstrom'},
+  p2b:{tackle:'flipperslap',bite:'neckswing',undertow:'deepbreath',drowningwall:'leviathanwave'},
+  p2c:{tackle:'headbutt',boulderslam:'cavein',quakestomp:'skullquake'},
+  p2d:{tackle:'stingerjab',vinesnap:'leafdart',thornburst:'razorwings',bramblecoil:'needledrain',elderbloom:'ferncyclone'},
+  ph_fire_a1:{ember:'sailglare',flamelash:'scorchwave',cinderfang:'searingjaw',hellroar:'solarsail'},
+  ph_fire_b1:{tackle:'grasp',ember:'ashbreath',bite:'clobber',flamelash:'hollowblaze',cinderfang:'smother',hellroar:'voidpyre'},
+  ph_water_a1:{tackle:'shellbump',bite:'shellspin',tidecrash:'geyser',undertow:'reefcrush'},
+  ph_water_b1:{tackle:'nip',bubble:'blackbubble',tidecrash:'pressurecrush',undertow:'needlemaw',drowningwall:'abyssalgulp'},
+  ph_grass_a1:{tackle:'headbutt',vinesnap:'seedshot',bite:'gore',bramblecoil:'briarhorn'},
+  ph_grass_b1:{tackle:'grasp',vinesnap:'sporepuff',bite:'clobber',thornburst:'moldstorm',bramblecoil:'graveroots',elderbloom:'corpsebloom'},
+  ph_rock_a1:{tackle:'scratch',bite:'maul',fossilcrush:'stonepaw',quakestomp:'mountainroar'},
+  ph_rock_b1:{tackle:'scuttle',rocktoss:'shardspit',boulderslam:'geodeburst',fossilcrush:'amethystmaw',quakestomp:'monolith'},
+  ph_electricity_a1:{tackle:'wingslap',bite:'wingbeat',staticfang:'statictalon',stormcall:'thunderhead'},
+  ph_electricity_b1:{tackle:'stingerjab',spark:'hexspark',bite:'squeeze',thundercrash:'shockcoil',stormcall:'stormeye'},
+  ph_ghost_a1:{tackle:'nip',ph_ghost_1:'phantomfin',gravechill:'palejaws',lastrattle:'extincthunger'},
+  ph_ghost_b1:{tackle:'grasp',ph_ghost_1:'corpsecandle',bite:'chainswing'},
+  ph_light_a1:{bite:'tuskswing',dawnbreaker:'starfall'},
+  ph_light_b1:{tackle:'hoofkick',ph_light_1:'stardapple',bite:'antlertoss',ph_light_2:'crownflare',cometram:'starantler'},
+  ph_dark_a1:{tackle:'scratch'},
+  ph_dark_b1:{tackle:'wingslap',ph_dark_1:'blackdust',bite:'wingbeat',ph_dark_2:'eclipsewings',nightrend:'dreamdrain',riftmaw:'totaleclipse'},
+  ph_dark_c1:{tackle:'grasp',ph_dark_1:'hollowstare',bite:'rake',nightrend:'famineclaw',riftmaw:'faminehowl'},
+  ph_dark_d1:{tackle:'scratch',ph_dark_1:'shadowdart',bite:'gore',riftmaw:'hornednight'}};
+// ----- What each attack looks like (CONFIG.moveFx; Justin, Dec 26: "the bite power isn't a bite. It's like a ball flies at them"). -----
+// A move has a SHAPE (fangs, claws, a wave, a beam ...) drawn in its type's colours: MOVES[k].fx, set here for the built-in moves and by
+// `fx` in CONTENT.moves for the rest. No shape, or the switch off: the old one (a ball flies over, then the type's burst).
+// Presentation only: no dice from roll(), nothing saved.
+const MOVE_FX={tackle:'slam',bite:'fangs',ember:'shot',flamelash:'lash',bubble:'shot',tidecrash:'wave',vinesnap:'lash',thornburst:'spikes',rocktoss:'shot',boulderslam:'rain',
+  spark:'shot',thundercrash:'bolt',firesurge:'surge',watersurge:'surge',grasssurge:'surge',rocksurge:'surge',electricitysurge:'surge',ph_ghost_1:'claws',ph_ghost_2:'slam',ph_light_1:'shot',ph_light_2:'slam',
+  ph_dark_1:'fangs',ph_dark_2:'vortex',ph_ghostsurge:'surge',ph_lightsurge:'surge',ph_darksurge:'surge',mecha_1:'gun',mecha_2:'missiles',mecha_gat:'gun',mecha_blade:'claws',mecha_bomb:'rain',mecha_mortar:'mortar',mecha_tri:'tri'};
+// Every shape: 1 = the attacker goes in with its body, 0 = it stays back and sends something.
+const FX_SHAPES={fangs:1,claws:1,slam:1,horns:1,tail:1,stomp:1,pincers:1,wings:0,lash:0,coil:0,shot:0,breath:0,beam:0,wave:0,bolt:0,spikes:0,rain:0,wisps:0,vortex:0,roar:0,gaze:0,flash:0,hand:0,bloom:0,darts:0,
+  gun:0,missiles:0,mortar:0,tri:0,surge:0};
+const fxOf=k=>{const C=CONFIG.moveFx,m=MOVES[k],f=C&&C.on&&m?m.fx||(cHas(MOVE_FX,k)?MOVE_FX[k]:null):null;return f&&cHas(FX_SHAPES,f)?f:null};
+const fxTouch=k=>{const f=fxOf(k);return !f||!!FX_SHAPES[f]};
+// How long from the start of the effect to the moment it lands, in ms (strike() waits this long before the HP drops). 140 = the old one.
+const fxLead=k=>{const f=fxOf(k);return !f?140:MOVES[k].k==='quick'?120:FX_SHAPES[f]?190:f==='shot'||f==='darts'?210:300};
 function contentMoves(){cStage('CONTENT.moves',()=>{
   const M=CN.moves;if(M==null)return;
   if(!cObj(M))return cProb('CONTENT.moves must look like {moveid:{name,type,power}}. Ignored.');
@@ -2185,7 +2306,9 @@ function contentMoves(){cStage('CONTENT.moves',()=>{
     const d=M[id],w=`Move "${id}"`,old=cHas(MOVES,id)?MOVES[id]:null,skip=old?undefined:{skip:'mv:'+id};
     if(!cId(id)){cProb(`${w}: ${C_ID_RULE}. Skipped.`,skip);continue}
     if(!cObj(d)){cProb(`${w}: must look like {name,type,power}. Skipped.`,skip);continue}
-    cKeys(d,['name','type','power'],w,'a move');
+    cKeys(d,['name','type','power','kind','fx'],w,'a move');
+    if(d.kind!==undefined&&!cHas(MOVE_KINDS,d.kind))cProb(`${w}: kind ${cShow(d.kind)} is not one of ${Object.keys(MOVE_KINDS).join(', ')}. Left out.`);
+    if(d.fx!==undefined&&!cHas(FX_SHAPES,d.fx))cProb(`${w}: fx ${cShow(d.fx)} is not one of ${Object.keys(FX_SHAPES).join(', ')}. Left out.`);
     if(old&&old.trust){ // a trust move's type and power belong to the rules (CONFIG.tiers): only its name is content
       if(d.type!==undefined||d.power!==undefined)cProb(`${w}: this is a trust move; only its name can be changed here.`);
       if(d.name!==undefined){if(cName(d.name))old.n=cT(d.name);else cProb(`${w}: name ${C_NAME_RULE}. Kept "${old.n}".`)}
@@ -2197,7 +2320,7 @@ function contentMoves(){cStage('CONTENT.moves',()=>{
     if(!cHas(CHART,t))bad.push(`type ${cShow(t)} is not one of ${Object.keys(CHART).join(', ')}`);
     if(!cInt(p,C_LIMIT.power[0],C_LIMIT.power[1]))bad.push(`power ${cShow(p)} must be a whole number from ${C_LIMIT.power[0]} to ${C_LIMIT.power[1]}`);
     if(bad.length){cProb(`${w}: ${bad.join('; ')}. ${old?'Left as it was.':'Skipped.'}`,skip);continue}
-    MOVES[id]=Object.assign({},old||{},{n:cT(n),t,p});
+    MOVES[id]=Object.assign({},old||{},{n:cT(n),t,p},cHas(MOVE_KINDS,d.kind)?{k:d.kind}:null,cHas(FX_SHAPES,d.fx)?{fx:d.fx}:null);
   }
 })}
 // --- species and evolution lines ---
@@ -4263,7 +4386,7 @@ function mkStarter(sp,preview){const b=!!CONFIG.starterBonded,m=mkMon(sp,CONFIG.
 // A foe (CONFIG.foeLearn): it knows a move from its line's list `from` levels up (Lv 15 on) only `lag` levels later than yours would.
 function foeMon(sp,l){const m=mkMon(sp,l,0),F=CONFIG.foeLearn;if(F&&F.on){const k=[];SP[sp].ls.forEach(([lv,mv])=>{if(lv+(lv>=F.from?F.lag:0)<=l&&!k.includes(mv))k.push(mv)});m.moves=k.slice(-4)}return m}
 function mkMon(sp,lvl,respect){const m={uid:nid(),sp,lvl,xp:Math.pow(lvl,3),respect:respect||0,bonded:false,moves:movesFor(sp,lvl),hp:0};m.hp=st(m).hp;return m}
-function dmg(a,d,k){const mv=MOVES[k],sa=st(a),sd=st(d),pw=k==='mecha_tri'&&isDragon(a)&&headsOn()?mv.p*headsLeft(a)/3:mv.p;const base=((2*a.lvl/5+2)*pw*sa.atk/sd.def)/50+2;const stab=mv.t===SP[a.sp].t?1.5:1;const e=eff(mv.t,SP[d.sp].t);return{d:Math.max(1,Math.floor(base*stab*e*(0.85+roll()*0.15))),e}}
+function dmg(a,d,k){const mv=MOVES[k],sa=st(a),sd=st(d),pw=k==='mecha_tri'&&isDragon(a)&&headsOn()?mv.p*headsLeft(a)/3:mv.p*kindMul(a,d,k);const base=((2*a.lvl/5+2)*pw*sa.atk/sd.def)/50+2;const stab=mv.t===SP[a.sp].t?1.5:1;const e=eff(mv.t,SP[d.sp].t);return{d:Math.max(1,Math.floor(base*stab*e*(0.85+roll()*0.15))),e}}
 const effTxt=e=>e>1?' It hits hard!':e<1?' It barely lands.':'';
 // Gems: ONE source of truth. You hold the gem of every gem holder you have beaten, so the count is read from S.beaten.
 // S.gems is only that count written into the save (set when a holder is first beaten and again on every load); nothing
@@ -4474,9 +4597,8 @@ function whoHtml(){
 const FX_COL={Fire:['#fff3b0','#ffb02e','#f0561d','#8c1f12'],Water:['#f2fbff','#8fd8ff','#3a8fe0','#1c4a9c'],Grass:['#e9ffb8','#9be04f','#3f9a3a','#1d5a2c'],Rock:['#efe0bd','#b9a27a','#7d6848','#463a2a'],
   Electricity:['#ffffff','#fff27a','#f2c81f','#8a6a10'],Normal:['#ffffff','#fff0c8','#e0b870','#8a6a48'],Ghost:['#efe0ff','#b48cf0','#6b3fc0','#2c1660'],Light:['#ffffff','#fff8c8','#ffe27a','#d8a83a'],
   Dark:['#e05a7a','#8a1f4c','#3a0f33','#0c050f'],Mecha:['#ffffff','#ffd27a','#ff6a2a','#4a5560']};
-// One attack's effect: something flies from the attacker (140 ms, the lunge) and bursts on the target (~420 ms), in big pixels, in the move's
-// colours; each type has its own shape. o.miss: it flies past. Its own scatter comes from a small fixed sequence, never from roll().
-function typeFx(from,type,o={}){
+// CONFIG.moveFx off: the attack exactly as it was before Dec 26 (a ball flies over, the type's burst).
+function typeFxOld(from,type,o={}){
   if(SIM||RM||!sceneOn())return;const ar=$('arena'),a=$(from+'-blob'),d=$((from==='me'?'foe':'me')+'-blob');if(!ar||!a||!d)return;
   const old=$('bfx');if(old)old.remove();
   const R=ar.getBoundingClientRect(),P=3,c=document.createElement('canvas');c.id='bfx';c.width=Math.ceil(R.width/P);c.height=Math.ceil(R.height/P);ar.appendChild(c);
@@ -4506,6 +4628,223 @@ function typeFx(from,type,o={}){
   const F=T(140),D=T(o.big?570:500),t0=performance.now();
   const step=n=>{if(!c.isConnected)return;const t=n-t0;g.clearRect(0,0,c.width,c.height);if(t<F)fly(t/F);else if(!o.miss&&t<F+D)burst((t-F)/D);else return c.remove();requestAnimationFrame(step)};requestAnimationFrame(step);
 }
+function typeFx(from,k,o={}){
+  if(!CONFIG.moveFx.on)return typeFxOld(from,(MOVES[k]||{t:k}).t,o);
+  if(SIM||RM||!sceneOn())return;const ar=$('arena'),a=$(from+'-blob'),d=$((from==='me'?'foe':'me')+'-blob');if(!ar||!a||!d)return;
+  const old=$('bfx');if(old)old.remove();
+  const R=ar.getBoundingClientRect(),P=3,c=document.createElement('canvas');c.id='bfx';c.width=Math.ceil(R.width/P);c.height=Math.ceil(R.height/P);ar.appendChild(c);
+  const mid=e=>{const r=e.getBoundingClientRect();return[(r.left+r.width/2-R.left)/P,(r.top+r.height*.58-R.top)/P,r.width/P]},m=MOVES[k]||{t:cHas(FX_COL,k)?k:'Normal'},f=fxOf(k);
+  const F=T(fxLead(k)),D=T(f?(o.big?720:640):o.big?570:500),draw=fxPainter(c,mid(a),mid(d),m.t,f,Object.assign({k},o)),t0=performance.now();
+  const step=n=>{if(!c.isConnected)return;const t=n-t0;if(t>=F+D||o.miss&&t>=F+D*.35)return c.remove();draw(t<F?t/F:1,t<F?0:(t-F)/D);requestAnimationFrame(step)};requestAnimationFrame(step);
+}
+// The painter: draw(p, q) paints one frame on canvas c. p: 0 to 1 until it lands; q: 0 to 1 after. A = [x, y, width] of the attacker, B of the
+// target, in big pixels. Its scatter comes from a small fixed sequence, never from roll().
+function fxPainter(c,A,B,type,shape,o){
+  const g=c.getContext('2d'),[x0,y0,w0]=A,[xt,yt,w]=B,C=FX_COL[type]||FX_COL.Normal,k=o.big?1.3:1,s=w*.5*k,x1=o.miss?xt+(xt-x0)*.35:xt,y1=o.miss?yt+(yt-y0)*.35:yt,dx=x1>x0?1:-1,PI=Math.PI;
+  let z=7;const rnd=()=>{z=(z*16807)%2147483647;return z/2147483647},N=o.big?26:18,Q=[...Array(N)].map((_,i)=>({a:i/N*6.283+rnd()*.5,r:.35+rnd()*.75,s:rnd(),h:rnd()}));
+  const gy=y1+w*.42; // the ground under the target
+  const px=(x,y,n,col)=>{n=Math.max(1,n);g.fillStyle=col;x=Math.round(x-n/2);y=Math.round(y-n/2);if(n>4){const q=n>8?2:1;g.fillRect(x+q,y,n-2*q,n);g.fillRect(x,y+q,n,n-2*q)}else g.fillRect(x,y,n,n)};
+  const line=(xa,ya,xb,yb,n,col)=>{const L=Math.max(Math.abs(xb-xa),Math.abs(yb-ya),1);for(let i=0;i<=L;i++)px(xa+(xb-xa)*i/L,ya+(yb-ya)*i/L,n,col)};
+  const disc=(x,y,r,col)=>{g.fillStyle=col;for(let j=-Math.ceil(r);j<=r;j++){const h=Math.sqrt(Math.max(0,r*r-j*j));if(h>0)g.fillRect(Math.round(x-h),Math.round(y+j),Math.max(1,Math.round(h*2)),1)}};
+  const ring=(r,n,col,x=x1,y=y1,sq=.8)=>{const L=Math.max(12,r*5);for(let i=0;i<L;i++)px(x+Math.cos(i/L*6.283)*r,y+Math.sin(i/L*6.283)*r*sq,n,col)};
+  const star=(r,n,col,x=x1,y=y1)=>{for(let i=0;i<8;i++){const q=i*.785,l=r*(i%2?.55:1);line(x,y,x+Math.cos(q)*l,y+Math.sin(q)*l,n,col)}};
+  // a spike with its flat side at (x,y) and its point h away (h < 0: up), wd wide; lit on the left, dark on the right
+  const spike=(x,y,wd,h,lit,col,dark)=>{const H=Math.abs(h),v=h<0?-1:1;for(let i=0;i<H;i++){const ww=Math.max(1,Math.round(wd*(1-i/H))),xx=Math.round(x-ww/2),yy=Math.round(y+i*v);g.fillStyle=col;g.fillRect(xx,yy,ww,1);if(ww>2){g.fillStyle=lit;g.fillRect(xx,yy,Math.max(1,ww>>2),1);g.fillStyle=dark;g.fillRect(xx+ww-Math.max(1,ww>>2),yy,Math.max(1,ww>>2),1)}}};
+  // a filled, spiky "pow" shape
+  const pow=(r,col,tw=0,x=x1,y=y1)=>{for(let j=-Math.ceil(r);j<=r;j++)for(let i=-Math.ceil(r);i<=r;i++){const h=Math.hypot(i,j*1.12),a=(Math.atan2(j,i)+tw)/PI*4.5,v=Math.abs((a%1+1)%1-.5)*2;if(h<r*(.52+v*v*.48)){g.fillStyle=col;g.fillRect(Math.round(x+i),Math.round(y+j),1,1)}}};
+  // a thick curve that thins out from n0 to n1: horns, tails, whips
+  const taper=(pt,n0,n1,L,col,edge)=>{if(edge)for(let i=0;i<=L;i++){const[x,y]=pt(i/L);px(x,y,Math.round(n0+(n1-n0)*i/L)+2,edge)}for(let i=0;i<=L;i++){const[x,y]=pt(i/L);px(x,y,Math.round(n0+(n1-n0)*i/L),typeof col==='function'?col(i/L):col)}};
+  const bone=['#ffffff','#f3e6c4','#c9b184','#4a3524'],lit=type==='Normal'?bone:[C[0],C[1],C[2],C[3]];
+  // The type's own burst on the target. u: 0 to 1. e < 1: a smaller one, over a bite or a claw.
+  const burst=(t,e1=1)=>{
+    const e=1-(1-t)*(1-t),fade=t>.72,s1=s,sz=k*e1,QQ=e1<1?Q.filter((_,i)=>i%2):Q;
+    if(e1===1&&t<.16&&type!=='Dark')star(s*(.5+t*3),3,C[0]);
+    if(type==='Fire')QQ.forEach(q=>{const u=(t+q.s*.4),x=x1+(q.a/3.14-1)*s*.9+Math.sin(u*9+q.a)*2,y=y1+s*.75-u*s*1.9*q.r,n=Math.max(1,Math.round((1-t)*8*q.r*sz));px(x,y,n+2,C[u<.5?2:3]);px(x,y,n,C[u<.35?0:1])});
+    else if(type==='Water'){if(e1===1){ring(s*e*.95,fade?1:3,C[2]);ring(s*e*.65,2,C[1])}QQ.forEach(q=>{const x=x1+Math.cos(q.a)*s*e*q.r*1.2,y=y1-Math.abs(Math.sin(q.a))*s*e*1.3*q.r+t*t*s*1.3;px(x,y,fade?1:3,C[q.h<.4?0:1])})}
+    else if(type==='Grass')QQ.forEach(q=>{const w=q.a+t*4,x=x1+Math.cos(w)*s*q.r*(1.2-t*.3),y=y1+Math.sin(w)*s*q.r*.8;line(x-2,y+1,x+2,y-1,2,C[q.h<.4?0:q.h<.75?1:2]);px(x,y+1,1,C[3])});
+    else if(type==='Rock')QQ.slice(0,o.big?14:9).forEach(q=>{const u=e,x=x1+Math.cos(q.a)*s*u*q.r*1.3,y=y1+Math.sin(q.a)*s*u*q.r*.7-Math.sin(Math.min(1,t*1.4)*PI)*s*.5*q.r+t*t*s*.5,n=Math.round((3+q.h*5)*sz*(fade?.6:1));px(x+1,y+1,n+1,C[3]);px(x,y,n,C[2]);px(x-1,y-1,Math.max(1,n-3),C[1])});
+    else if(type==='Electricity')QQ.forEach((q,i)=>{if((q.h+t*3)%1<.55){const r=s*q.r*1.1,x=x1+Math.cos(q.a)*r,y=y1+Math.sin(q.a)*r,b=q.a+(q.s-.5)*3;line(x,y,x+Math.cos(b)*4,y+Math.sin(b)*4,2,C[2]);px(x,y,2,C[0]);if(i%3===0)line(x+Math.cos(b)*4,y+Math.sin(b)*4,x+Math.cos(b+1.6)*7,y+Math.sin(b+1.6)*7,1,C[1])}});
+    else if(type==='Ghost')QQ.forEach(q=>{const u=1-e,w=q.a+t*3,x=x1+Math.cos(w)*s*(.25+u*1.3)*q.r,y=y1+Math.sin(w)*s*(.25+u)*q.r-t*6,n=Math.round((3+4*Math.sin(t*3.14)*q.r)*e1);px(x,y,n+2,C[3]);px(x,y,n,C[q.h<.5?1:2]);if(n>4){px(x-1,y,1,C[0]);px(x+2,y,1,C[0])}});
+    else if(type==='Light'){if(e1===1)for(let i=0;i<12;i++){const q=i*.5236+t*.5,l=s*(.4+e*1.2);line(x1+Math.cos(q)*l*.35,y1+Math.sin(q)*l*.35,x1+Math.cos(q)*l,y1+Math.sin(q)*l,fade?1:i%2?2:3,C[i%2?1:2])}
+      QQ.forEach(q=>{if((q.h+t*2)%1<.6){const x=x1+Math.cos(q.a)*s1*e*q.r*1.4,y=y1+Math.sin(q.a)*s1*e*q.r;line(x-2,y,x+2,y,1,C[1]);line(x,y-2,x,y+2,1,C[1]);px(x,y,1,C[0])}})}
+    else if(type==='Dark'){if(e1===1){const r=t<.5?s*(1.3-t*1.6):s*(.5+(t-.5)*1.8);for(let y=-r;y<=r;y+=2)for(let x=-r;x<=r;x+=2){const q=Math.hypot(x,y);if(q<r&&(t<.5||q>r*(t-.5)*2)&&((x+y)&2||q<r*.7))px(x1+x,y1+y,2,C[q>r*.82?1:3])}}
+      QQ.forEach(q=>{const u=e1<1?.5+e*.9:t<.5?1.5-t*2.4:.3+(t-.5)*2.6;px(x1+Math.cos(q.a+t*2)*s*u*q.r,y1+Math.sin(q.a+t*2)*s*u*q.r,3,C[q.h<.35?0:1])})}
+    else if(type==='Mecha'){[[0,0,1],[-.6,-.4,.6],[.55,.35,.7],[.3,-.6,.5]].forEach(([ax,ay,m],i)=>{if(e1<1&&i)return;const u=t*1.5-i*.13;if(u<0||u>1)return;const r=s*.8*m*Math.sqrt(u)*e1;for(let y=-r;y<=r;y+=2)for(let x=-r;x<=r;x+=2){const q=Math.hypot(x,y);if(q<r&&q>r*(u*1.2-.25))px(x1+ax*s+x,y1+ay*s+y,2,u>.65?C[3]:q<r*.5?C[0]:q<r*.8?C[1]:C[2])}});QQ.forEach(q=>px(x1+Math.cos(q.a)*s*e*q.r*1.5,y1+Math.sin(q.a)*s*e*q.r*1.5,2,C[1]))}
+    else{if(e1===1){star(s*(.35+e*.75),fade?1:3,C[1]);if(!fade)star(s*(.2+e*.45),3,C[0])}QQ.forEach(q=>px(x1+Math.cos(q.a)*s*e*1.3*q.r,y1+Math.sin(q.a)*s*e*q.r,fade?1:2,C[2]))}
+  };
+  const pop=q=>{if(q>0&&q<.2)pow(s*(.5+q*3),'#ffffff')}, // the white flash of a hit
+    accent=q=>{if(q>0&&!o.miss&&type!=='Normal')burst(q,.6)},ease=v=>1-(1-v)*(1-v),L2=(a,b,t)=>a+(b-a)*t;
+  const dust=q=>{if(q>0&&!o.miss)for(let i=0;i<8;i++){const v=(i-3.5)/3.5,e=ease(q);px(x1+v*s*(.5+e*.9),gy-Math.sin(e*PI)*s*.22*(1-Math.abs(v)*.5),Math.round((1-q)*6),i%2?'#d9c6a0':'#a08a66')}};
+  const blobs=(t,n0=6)=>{for(let i=9;i>=0;i--){const u=t-i*.045;if(u<0)continue;const q=Q[i],arc=type==='Rock'?-Math.sin(u*PI)*16:0;px(L2(x0,x1,u)+(q.h-.5)*i*1.3,L2(y0,y1,u)+arc+(q.r-.7)*i*1.3,Math.max(1,n0+(o.big?2:0)-i*.7),C[i<2?0:i<5?1:2])}};
+  const orb=t=>{const x=L2(x0,x1,t),y=L2(y0,y1,t)-(type==='Rock'?Math.sin(t*PI)*18:0),r=(o.big?6:4.5);
+    if(type==='Rock'){px(x+1,y+1,r*2+1,C[3]);px(x,y,r*2,C[2]);px(x-2,y-2,r,C[1]);return}
+    if(type==='Water'){[[0,0,1],[-dx*7,3,.7],[-dx*13,-3,.5]].forEach(([a,b,m])=>{disc(x+a,y+b,r*m+1,C[2]);disc(x+a,y+b,r*m,C[1]);px(x+a-r*m*.4,y+b-r*m*.4,2,C[0])});return}
+    blobs(t);disc(x,y,r+1,C[2]);disc(x,y,r,C[1]);disc(x,y,r*.5,C[0])};
+  const S={
+    // two rows of teeth open around the target and snap shut
+    fangs(p,q){
+      const gap=q>0?(q<.5?0:(q-.5)*s*.9):s*1.15*(1-p*p),L=s*.62,n=3,tw=s*2/(n*2+1);if(q>.8)return accent(q);
+      for(const v of[-1,1]){ // -1: the upper jaw, 1: the lower
+        const base=y1+v*(gap+L*.5);
+        for(let i=-n;i<=n;i++){const cur=(n*n-i*i)/(n*n)*s*.22*v,x=x1+i*tw;px(x,base+cur+v*3,Math.round(tw)+3,lit[3]);px(x,base+cur+v*2,Math.round(tw)+1,type==='Normal'?'#a8324a':C[2])}
+        for(let i=-n;i<=n;i++){const cur=(n*n-i*i)/(n*n)*s*.22*v,h=L*(Math.abs(i)===2?1.35:Math.abs(i)===3?.6:.85);spike(x1+i*tw,base+cur-v,tw+1,-v*h,bone[0],type==='Normal'?bone[1]:C[0],type==='Normal'?bone[2]:C[1])}
+      }
+      pop(q);accent(q);
+    },
+    claws(p,q){
+      if(q<=0){const u=ease(p);for(let i=0;i<3;i++){const o1=(i-1)*s*.5;line(x1+dx*s*.8+o1,y1-s*1.05,x1+dx*s*(.8-u*.3)+o1,y1-s*(1.05-u*.3),2,lit[1])}return}
+      for(let i=0;i<3;i++){const u=Math.min(1,Math.max(0,q*5-i*.35)),fade=q>.45?1-(q-.45)/.4:1;if(u<=0||fade<=0)continue;const o1=(i-1)*s*.52,ax=x1+dx*s*.85+o1,ay=y1-s*1.05,bx=x1-dx*s*.75+o1,by=y1+s*.95;
+        const pt=v=>[L2(ax,bx,v*u)+Math.sin(v*u*PI)*dx*s*.16,L2(ay,by,v*u)];taper(v=>pt(v),2*fade,2*fade,40,lit[2],lit[3]);for(let j=0;j<=40;j++){const v=j/40,[x,y]=pt(v);px(x,y,Math.round(Math.sin(v*PI)*5*fade)+1,v<.5?lit[1]:lit[0])}}
+      accent(q);
+    },
+    slam(p,q){
+      if(q<=0){for(let i=0;i<7;i++){const l=Q[i],u=Math.max(0,p-.25*l.s),y=(l.r-.7)*s*1.8;line(L2(x0,x1,u*.8),L2(y0,y1,u*.8)+y,L2(x0,x1,Math.min(.95,u*.8+.22)),L2(y0,y1,Math.min(.95,u*.8+.22))+y,i%3?1:2,i%2?C[0]:C[1])}return}
+      const e=ease(Math.min(1,q*3));if(q<.42){const f=q>.3?1-(q-.3)*4:1;pow(s*(.6+e*.65)*f+1,lit[3],.2);pow(s*(.6+e*.65)*f,C[type==='Dark'?0:2],.2);pow(s*(.42+e*.5)*f,C[1],.5);pow(s*(.25+e*.32)*f,'#ffffff',.1)}
+      if(q>.12&&q<.7)for(let i=0;i<9;i++){const a=i*.698+.2,r1=s*(.75+q*1.3),r2=r1+s*.4*(1-q);line(x1+Math.cos(a)*r1,y1+Math.sin(a)*r1,x1+Math.cos(a)*r2,y1+Math.sin(a)*r2,2,i%2?C[0]:C[1])}dust(q);accent(q);
+    },
+    horns(p,q){
+      if(q>.75)return accent(q);const u=q>0?1:p*p,lift=q>0?ease(Math.min(1,q*2.5))*s*.75:0;
+      for(const v of[-1,1]){const bx=x1-dx*s*(1.5-u*.9)+v*s*.42,by=y1+s*1.05-lift;taper(t=>[bx+dx*Math.sin(t*1.5)*s*.55+v*Math.sin(t*PI)*s*.22,by-t*s*1.45],s*.36,1,30,t=>type==='Normal'?bone[t<.35?2:t<.75?1:0]:C[t<.35?2:t<.75?1:0],lit[3])}
+      if(q>0&&q<.35){star(s*(.3+q*1.6),2,'#ffffff',x1+dx*s*.05-s*.35,y1-s*.45);star(s*(.3+q*1.6),2,'#ffffff',x1+dx*s*.05+s*.5,y1-s*.45)}accent(q);
+    },
+    // a heavy tail (or a fin, or a chain) swings through in a big arc
+    tail(p,q){
+      const u=p<1?p*.42:.42+ease(Math.min(1,q*2.4))*.58,a1=dx>0?PI*1.05:-.15,sw=dx>0?1:-1,ang=v=>a1+sw*v*PI*1.02,f=q>.5?1-(q-.5)/.35:1;
+      if(f>0)for(const pass of[0,1])for(let i=0;i<=46;i++){const v=u-(1-i/46)*.5;if(v<0)continue;const n=Math.round((i/46)*s*.5*f)+1,x=x1+Math.cos(ang(v))*s*1.15,y=y1+Math.sin(ang(v))*s*.95;if(!pass)px(x,y,n+2,lit[3]);else px(x,y,n,lit[i>41?0:i>24?1:2])}
+      if(q>0&&q<.3)star(s*(.4+q*1.8),3,C[0]);dust(q);accent(q);
+    },
+    stomp(p,q){
+      if(q<.4){const y=q>0?gy-s*.3:L2(gy-s*3.2,gy-s*.3,p*p),r=s*.62;disc(x1,y-s*.5,r*.72+1,lit[3]);disc(x1,y-s*.5,r*.72,type==='Normal'?'#8a6a48':C[2]);for(let i=-1;i<=1;i++){disc(x1+i*r*.62,y,r*.42+1,lit[3]);disc(x1+i*r*.62,y,r*.42,type==='Normal'?'#a88458':C[1]);px(x1+i*r*.62,y+r*.28,3,bone[0])}}
+      if(q>0){const e=ease(q);for(let i=0;i<7;i++){const v=(i-3)/3,x=x1+v*s*1.5*Math.min(1,e*2);let ax=x1,ay=gy;for(let j=1;j<=4;j++){const bx=L2(x1,x,j/4),by=gy+Math.abs(v)*-2+(j%2?2:-2)+3;if(q<.8)line(ax,ay,bx,by,q<.5?2:1,C[3]);ax=bx;ay=by}}
+        ring(s*(.5+e*1.2),q>.6?1:3,C[1],x1,gy,.28);ring(s*(.3+e*.8),q>.6?1:2,C[0],x1,gy,.28);Q.slice(0,12).forEach(l=>{const v=l.a/PI-1;px(x1+v*s*1.2,gy-Math.sin(Math.min(1,q*1.5)*PI)*s*l.r,Math.round((1-q)*7*l.r)+1,C[l.h<.5?1:2])})}accent(q);
+    },
+    pincers(p,q){
+      if(q>.75)return accent(q);const gap=q>0?(q<.45?0:(q-.45)*s*1.2):s*1.1*(1-p*p);
+      for(const v of[-1,1]){const bx=x1+v*(gap+s*.12);taper(t=>[bx+v*Math.sin(t*PI)*s*.75,y1+s*.75-t*s*1.5],s*.34,2,30,t=>lit[t<.4?2:t<.75?1:0],lit[3]);for(let i=1;i<4;i++){const t=.2+i*.2;px(bx+v*(Math.sin(t*PI)*s*.75-s*.2),y1+s*.75-t*s*1.5,3,bone[0])}}
+      pop(q);accent(q);
+    },
+    wings(p,q){
+      const u=p<1?p*.7:.7+q*.8,f=q>.6?1-(q-.6)/.4:1;
+      for(let i=0;i<4;i++){const v=u-i*.13;if(v<=0||v>1.25)continue;const x=L2(x0,x1,v),y=L2(y0,y1,v),r=s*(.35+v*.65);for(let j=-14;j<=14;j++){const a=j/14*1.15,n=Math.round(Math.cos(a)*4*f);if(n>0){px(x+dx*Math.cos(a)*r,y+Math.sin(a)*r,n+1,lit[2]);px(x+dx*Math.cos(a)*r-dx,y+Math.sin(a)*r,Math.max(1,n-1),i%2?lit[1]:lit[0])}}}
+      if(q>0)Q.forEach(l=>{const x=x1+dx*(q*1.8-.6)*s*l.r*1.6,y=y1+(l.r-.7)*s*2.4;line(x-dx*5,y,x,y,1,l.h<.5?C[0]:C[1])});accent(q);
+    },
+    lash(p,q){
+      const ext=q>.35?1-(q-.35)/.4:Math.min(1,ease(p)*.98+(q>0?.02:0));if(ext>0){const amp=s*(q>0?.25*Math.cos(q*18):.9*(1-p*.5));
+        taper(t=>[L2(x0,x1,t*ext),L2(y0,y1,t*ext)-Math.sin(t*PI)*s*.5-Math.sin(t*7-p*6)*amp*t*.55],5+(o.big?2:0),2,70,t=>C[(t*9|0)%3===0?0:t<.5?2:1],C[3]);
+        if(type==='Grass')for(let i=1;i<9;i++){const t=i/9;px(L2(x0,x1,t*ext)+2,L2(y0,y1,t*ext)-Math.sin(t*PI)*s*.5-Math.sin(t*7-p*6)*amp*t*.55-4,2,i%2?C[0]:C[1])}
+        if(type==='Fire')for(let i=1;i<14;i++){const t=i/14;px(L2(x0,x1,t*ext),L2(y0,y1,t*ext)-Math.sin(t*PI)*s*.5-Math.sin(t*7-p*6)*amp*t*.55-3-Q[i].h*6,2+Q[i].h*3,C[i%2])}}
+      if(q>0&&q<.3){line(x1-s*.9,y1+s*.5,x1+s*.9,y1-s*.5,4,C[1]);line(x1-s*.9,y1+s*.5,x1+s*.9,y1-s*.5,2,'#ffffff')}accent(q);
+    },
+    // something winds round the target and squeezes
+    coil(p,q){
+      const wrap=Math.min(1,p*.8+(q>0?.2:0)),sq=q>0?(q<.6?1-Math.sin(q/.6*PI)*.28:1+(q-.6)*1.6):1.12;if(q>.72)return accent(q);const turns=4,M=150;
+      for(const back of[1,0])for(let i=0;i<M*wrap;i++){const v=i/M,a=v*turns*2*PI+(dx>0?PI:0);if((Math.sin(a)<0)!==!!back)continue;const x=x1+Math.cos(a)*s*.95*sq,y=y1+s*.8-v*s*1.7+Math.sin(a)*s*.2,n=back?4:6;px(x,y+1,n+1,C[3]);px(x,y,n-1,back?C[2]:C[i%12<3?0:1]);if(type==='Grass'&&!back&&i%9===0)px(x,y-4,2,C[0])}
+      if(q>.18&&q<.4)star(s*.8,2,C[0]);accent(q);
+    },
+    shot(p,q){if(q<=0)return orb(p);if(!o.miss)burst(q)},
+    breath(p,q){
+      const on=q<.6,head=Math.min(1,p*1.1);if(on)for(let i=0;i<46;i++){const l=Q[i%N],v=((i/46+(p+q*3)*1.7+l.s*.2)%1)*head,sp=(l.r-.72)*s*2*v*(i%2?1:.6),x=L2(x0,x1,v),y=L2(y0-w0*.12,y1,v)+sp,n=Math.round((2+v*7*l.h+(o.big?2:0)*v)*(q>.4?1-(q-.4)*4:1));if(n>0){px(x,y,n+2,C[v>.6?2:1]);px(x,y,n,C[v<.5?0:1])}}
+      if(q>0)burst(q,.8);
+    },
+    beam(p,q){
+      if(q<=0){const r=(1-p)*w0*.5+2;Q.slice(0,12).forEach(l=>px(x0+Math.cos(l.a+p*4)*r*l.r*1.4,y0+Math.sin(l.a+p*4)*r*l.r*1.4,2,C[l.h<.5?0:1]));disc(x0,y0,p*7+1,C[2]);disc(x0,y0,p*7,C[1]);disc(x0,y0,p*4,C[0]);if(p<.72)return}
+      const u=q>0?1:(p-.72)/.28,f=q<.5?1:1-(q-.5)/.25;if(f>0){const n=Math.round((o.big?12:9)*f+Math.sin(q*60)*1.5),ex=L2(x0,x1,u),ey=L2(y0,y1,u);line(x0,y0,ex,ey,n+3,C[3]);line(x0,y0,ex,ey,n,C[2]);line(x0,y0,ex,ey,Math.max(1,n-4),C[1]);line(x0,y0,ex,ey,Math.max(1,n-7),C[0])}
+      if(q>0&&!o.miss)burst(q);
+    },
+    // a wall of it rolls over the target
+    wave(p,q){
+      const u=p<1?p*.62:.62+q*.9,f=q>.7?1-(q-.7)/.3:1,cx=L2(x0,x1,u*1.02),cy=L2(y0+w0*.35,gy,Math.min(1.15,u)),H=s*(.7+u*1.35)*f*(o.big?1.1:1),W=s*2.1;
+      for(let i=-W;i<=W*.55;i+=2){const v=i/W,h=H*(v>0?Math.cos(v*2.6):Math.exp(v*2.2))*(1+Math.sin(i*.5+u*20)*.05);if(h<2)continue;const x=cx+dx*i,top=cy-h;g.fillStyle=C[3];g.fillRect(Math.round(x),Math.round(top)-1,2,Math.round(h)+3);g.fillStyle=C[2];g.fillRect(Math.round(x),Math.round(top+h*.12),2,Math.round(h*.88));g.fillStyle=C[1];g.fillRect(Math.round(x),Math.round(top+h*.12),2,Math.max(1,Math.round(h*(.2+(((i+400)>>1)%3)*.06))));g.fillStyle=C[0];g.fillRect(Math.round(x),Math.round(top),2,Math.max(2,Math.round(h*.12)))}
+      if(H>4)for(let i=0;i<9;i++){const a=-1.9+i*.42,r=H*.2;px(cx+dx*(s*.35+Math.cos(a)*r),cy-H*.94+Math.sin(a)*r+r*.5,Math.round(3+(o.big?1:0)),i>5?C[1]:C[0])}
+      Q.slice(0,14).forEach(l=>px(cx+dx*(l.r-.6)*s*1.4,cy-H*(1+l.s*.35)-Math.sin(u*9+l.a)*3,l.h<.5?3:2,C[l.h<.5?0:1]));if(q>.1)accent(q);
+    },
+    bolt(p,q){
+      if(q<=0){for(let i=0;i<5;i++){const x=x1+(i-2)*s*.45;disc(x,y1-s*2.5+Math.abs(i-2)*2,s*.32*p+1,'#2a2440');disc(x,y1-s*2.55+Math.abs(i-2)*2,s*.28*p,'#4a4468')}if(p>.7)line(x1,y1-s*2.3,x1+3,y1-s*1.6,1,C[0]);return}
+      if(q<.5){for(let i=0;i<5;i++)disc(x1+(i-2)*s*.45,y1-s*2.5+Math.abs(i-2)*2,s*.32,q<.12?C[1]:'#4a4468');for(let b=0;b<(o.big?4:2);b++){if((q*22+b|0)%3===2)continue;let x=x1+(b-.5)*s*.4,y=y1-s*2.3;const st=7;for(let i=0;i<st;i++){const nx=x1+(b-(o.big?1.5:.5))*s*.35*(1-i/st)+(Q[(i+b*5+(q*16|0))%N].h-.5)*s*.8,ny=y+s*2.9/st;line(x,y,nx,ny,5,C[3]);line(x,y,nx,ny,3,C[2]);line(x,y,nx,ny,1,C[0]);x=nx;y=ny}}}
+      pop(q);if(!o.miss)burst(q);
+    },
+    spikes(p,q){
+      const M=o.big?9:7;if(q<=0){for(let i=0;i<M;i++){const x=x1+(i/(M-1)-.5)*s*2.2;px(x+Math.sin(p*30+i)*1,gy+1,Math.round(1+p*3),C[2+(i%2)])}return}
+      const order=[0,2,1,3,4,2,1,3,0];for(let i=0;i<M;i++){const v=(i/(M-1)-.5)*2,u=Math.min(1,Math.max(0,q*6-order[i]*.22)),dn=q>.62?1-(q-.62)/.3:1,h=s*(1.75-Math.abs(v)*.75)*ease(u)*dn;if(h>1)spike(x1+v*s*1.1,gy+3-(i%2)*2,s*.42,-h,C[0],C[i%2?1:2],C[3])}
+      if(q<.25)pop(q);if(!o.miss)burst(q,.6);
+    },
+    // it comes down from above: boulders, falling stars, spores
+    rain(p,q){
+      const M=o.big?11:8,soft=type==='Grass'||type==='Dark'||type==='Ghost',all=p*.42+q*.75;
+      for(let i=0;i<M;i++){const l=Q[i],st=i/M*.5,u=(all-st)/(soft?.5:.3);if(u<=0)continue;const tx=x1+((i*.618)%1-.5)*s*2,ty=y1+(l.r-.6)*s*.9,x=tx-(soft?Math.sin(u*5+l.a)*4:dx*(1-Math.min(1,u))*s*1.1),y=ty-(1-Math.min(1,u))*s*3.2,n=Math.round(((soft?3:5)+l.h*(soft?3:4)*k)*(type==='Rock'?1.7:1));
+        if(u<1){if(!soft&&type!=='Rock')for(let j=6;j>0;j--)px(x-dx*j*2.2,y-j*4,Math.max(1,n-j*.8),C[j<3?1:2]);if(soft)px(x,y,n+2,C[3]);px(x+1,y+1,n+1,C[3]);px(x,y,n,C[type==='Rock'?2:1]);px(x-1,y-1,Math.max(1,n-3),C[type==='Rock'?1:0])}
+        else if(u<1.9){const e=(u-1)/.9;if(soft)for(let j=0;j<4;j++)px(tx+Math.cos(j*1.57+l.a)*e*7,ty+Math.sin(j*1.57+l.a)*e*6,Math.round((1-e)*4)+1,C[j%2?1:2]);else{ring(3+e*s*.45,e>.6?1:2,C[1],tx,ty,.7);if(e<.35)star(s*.35,2,C[0],tx,ty);for(let j=0;j<4;j++)px(tx+(j-1.5)*e*8,ty-Math.sin(e*PI)*8*((j%2)+.6),Math.round((1-e)*4)+1,C[2])}}}
+      dust(q);if(type==='Mecha'&&q>0)burst(q,.8);
+    },
+    wisps(p,q){
+      const M=o.big?7:5;for(let i=0;i<M;i++){const u=p<1?Math.max(0,p*1.25-i*.06):1,a=q*7+i/M*6.283,r=s*(q>0?1.05*(1-q*.75):0),bx=q>0?x1+Math.cos(a)*r:L2(x0,x1,u)+Math.sin(u*8+i*1.7)*s*.3,by=q>0?y1+Math.sin(a)*r*.6-q*s*.3:L2(y0,y1,u)+Math.cos(u*7+i*2.1)*s*.55*(1-u*.4);
+        for(let j=5;j>=0;j--){const f=q>.75?1-(q-.75)*4:1,n=Math.round((7-j)*f);if(n>0){const ox=q>0?-Math.sin(a)*-j*1.6:-dx*j*2.4,oy=-j*1.5;px(bx+ox,by+oy,n+2,C[3]);px(bx+ox,by+oy,n,C[j<1?0:j<3?1:2])}}px(bx-1,by,1,C[3]);px(bx+2,by,1,C[3])}
+      if(q>.2)accent(q);
+    },
+    vortex(p,q){
+      const t=p<1?p*.4:.4+q*.6,R1=s*(t<.75?1.45-t*.7:.9*(1-t)*4),arms=3;if(type==='Dark'){disc(x1,y1,R1*.62,C[3]);disc(x1,y1,R1*.4,'#000000')}
+      for(let a=0;a<arms;a++)for(let i=0;i<30;i++){const v=i/30,an=a/arms*6.283+v*4.2-t*13*(dx),r=R1*(.18+v*.95),n=Math.round(1+v*5);px(x1+Math.cos(an)*r,y1+Math.sin(an)*r*.72,n+1,C[3]);px(x1+Math.cos(an)*r,y1+Math.sin(an)*r*.72,n,C[v>.8?0:v>.4?1:2])}
+      Q.forEach(l=>{const v=1-((t*2.2+l.s)%1),an=l.a+v*3-t*8*dx;px(x1+Math.cos(an)*s*1.7*v,y1+Math.sin(an)*s*1.2*v,l.h<.5?2:3,C[l.h<.4?0:1])});if(q>.62&&q<.85)pow(s*(q-.5)*2.6,C[0]);
+    },
+    roar(p,q){
+      const u=p*.8+q*.9;for(let i=0;i<5;i++){const v=u-i*.15;if(v<=0||v>1.15)continue;const x=L2(x0,x1,v*.82),y=L2(y0-w0*.1,y1,v*.82),r=s*(.25+v*.95),an=Math.atan2(y1-y0,x1-x0),f=q>.65?1-(q-.65)/.35:1;for(const pass of[0,1])for(let j=-36;j<=36;j++){const a=an+j/36*.95,jag=((j+400>>2)&1?2:0)*(o.big?1.4:1);if(pass===0)px(x+Math.cos(a)*(r+jag),y+Math.sin(a)*(r+jag),Math.round((i%2?4:5)*f)+1,C[3]);else px(x+Math.cos(a)*(r+jag),y+Math.sin(a)*(r+jag),Math.round((i%2?2:4)*f),C[i%2?1:0])}}
+      if(q>0&&!o.miss)burst(q,.8);
+    },
+    // an eye opens over the target and stares it down
+    gaze(p,q){
+      const op=q>0?(q>.7?Math.max(0,1-(q-.7)/.2):1):ease(p),W=s*1.15,H=s*.62*op,cy=y1-s*.1;if(op>.04){for(let i=-W;i<=W;i++){const h=H*Math.cos(i/W*PI/2);g.fillStyle=C[3];g.fillRect(Math.round(x1+i),Math.round(cy-h)-2,1,Math.round(h*2)+4);g.fillStyle='#fff8e0';g.fillRect(Math.round(x1+i),Math.round(cy-h),1,Math.max(1,Math.round(h*2)))}
+        const lk=q>0?0:Math.sin(p*7)*s*.3,r=Math.min(H*.95,s*.46);disc(x1+lk,cy,r+1,C[3]);disc(x1+lk,cy,r,C[2]);disc(x1+lk,cy,r*.72,C[1]);g.fillStyle='#08040c';g.fillRect(Math.round(x1+lk)-1,Math.round(cy-r*.85),3,Math.round(r*1.7));px(x1+lk-r*.4,cy-r*.4,2,'#ffffff');
+        for(let i=-3;i<=3;i++)line(x1+i*W*.27,cy-H*Math.cos(i*.27*PI/2)-3,x1+i*W*.31,cy-H*Math.cos(i*.27*PI/2)-3-s*.22*op,2,C[2])}
+      if(q>0&&q<.5){const r=s*(.5+q*1.8);ring(r,2,C[1]);ring(r*.75,1,C[0])}accent(q);
+    },
+    flash(p,q){if(q<=0){disc(x1,y1,p*s*.4+1,C[2]);disc(x1,y1,p*s*.4,C[0]);for(let i=0;i<4;i++){const a=i*1.57+p*2;line(x1,y1,x1+Math.cos(a)*s*p,y1+Math.sin(a)*s*p,1,C[1])}return}if(q<.22){disc(x1,y1,s*(1.5-q*2),C[1]);disc(x1,y1,s*(1.2-q*2),C[0])}if(!o.miss)burst(q)},
+    // a big hand closes on the target
+    hand(p,q){
+      const cl=q>0?1:p*p,f=q>.65?1-(q-.65)/.3:1;if(f<=0)return accent(q);const cy=L2(y1-s*2,y1-s*.95,ease(p)),r=s*.5*f,M=type==='Normal'?['#ffe9d0','#d8b48c','#9a7450','#3c2a1c']:C;
+      disc(x1,cy,r+2,M[3]);disc(x1,cy,r,M[2]);disc(x1-r*.25,cy-r*.25,r*.55,M[1]);
+      for(let i=0;i<5;i++){const v=(i-2)/2,out=(1-cl)*s*.55;let ax=x1+v*r*.95,ay=cy+r*.5;const jx=x1+v*(s*.95+out),jy=y1-s*.1+Math.abs(v)*-s*.1,ex=x1+v*(s*.42+out*1.6),ey=y1+s*.8-Math.abs(v)*s*.12-(1-cl)*s*.3;line(ax,ay,jx,jy,Math.round(7*f),M[3]);line(jx,jy,ex,ey,Math.round(6*f),M[3]);line(ax,ay,jx,jy,Math.round(4*f),M[2]);line(jx,jy,ex,ey,Math.round(3*f),M[1]);px(ex,ey,3,M[0])}
+      pop(q);accent(q);
+    },
+    bloom(p,q){
+      const o1=q>0?ease(Math.min(1,q*2.2)):0,f=q>.65?1-(q-.65)/.35:1,pc=type==='Grass'?['#ffe3f2','#f59ac4','#d1498c','#5c1640']:C;
+      if(q<=0){for(let i=0;i<5;i++)px(x1+(i-2)*2,gy-p*s*.8*(1-Math.abs(i-2)*.2),3,C[2]);disc(x1,y1,p*s*.35+1,C[3]);disc(x1,y1,p*s*.35,C[2]);disc(x1,y1-p*2,p*s*.2,pc[1]);return}
+      for(const lay of[1,0]){const M=8;for(let i=0;i<M;i++){const a=(i+lay*.5)/M*6.283+q*.5,r=s*(lay?1.05:.68)*o1*(1+(1-f)*1.4),x=x1+Math.cos(a)*r,y=y1+Math.sin(a)*r*.85,n=s*(lay?.36:.3)*f;if(n>1){disc(x,y,n+1,pc[3]);disc(x,y,n,lay?pc[2]:pc[1]);disc(x-n*.2,y-n*.3,n*.45,pc[lay?1:0])}}}
+      if(f>.3){disc(x1,y1,s*.34*f+1,'#6a4a10');disc(x1,y1,s*.34*f,'#f2c84a');disc(x1-1,y1-1,s*.15*f,'#fff6cf')}accent(q);
+    },
+    darts(p,q){
+      const M=o.big?12:7,all=p+q*1.1;for(let i=0;i<M;i++){const l=Q[i],u=(all-i/M*.55)/.6;if(u<=0||q>.8)continue;const v=Math.min(1,u),ey=y1+(l.r-.72)*s*1.9,ex=x1-dx*s*.2+(l.h-.5)*s*.9,x=L2(x0,ex,v),y=L2(y0,ey,v),an=Math.atan2(ey-y0,ex-x0),len=9;line(x-Math.cos(an)*len,y-Math.sin(an)*len,x,y,4,C[3]);line(x-Math.cos(an)*len,y-Math.sin(an)*len,x,y,2,C[1]);px(x,y,2,C[0]);if(u>=1&&u<1.35)star(5,1,C[0],x,y)}
+      accent(q);
+    },
+    gun(p,q){
+      const t=p*.45+q;if(q<.6)for(let i=0;i<(o.big?16:11);i++){const u=(t*5+i*.31)%1,l=Q[i%N],sw=type==='Mecha'?Math.sin(t*9)*s*.5:0,ex=x1+(l.h-.5)*s,ey=y1+(l.r-.7)*s*1.3+sw*.4;if(t*5<i*.2)continue;line(L2(x0,ex,u),L2(y0,ey,u),L2(x0,ex,Math.min(1,u+.12)),L2(y0,ey,Math.min(1,u+.12)),3,C[2]);line(L2(x0,ex,u),L2(y0,ey,u),L2(x0,ex,Math.min(1,u+.12)),L2(y0,ey,Math.min(1,u+.12)),1,C[0]);if(q>0&&u>.8)star(6,2,C[1],ex,ey)}
+      if(q<.6&&(t*30|0)%2)star(8,2,C[1],x0+dx*w0*.3,y0-2);if(q>.45&&!o.miss)burst((q-.45)/.55,.8);
+    },
+    missiles(p,q){
+      const M=o.big?6:4;for(let i=0;i<M;i++){const u=Math.min(1,(p*.9+q*1.6)-i*.12);if(u<=0)continue;const ex=x1+(Q[i].h-.5)*s*1.3,ey=y1+(Q[i].r-.7)*s*1.2,at=v=>[L2(x0,ex,v),L2(y0-w0*.2,ey,v)-Math.sin(v*PI)*s*(1+i*.25)];if(u<1){for(let j=9;j>0;j--){const v=u-j*.03;if(v>0){const[x,y]=at(v);px(x,y,Math.round(2+j*.45),j<3?C[1]:j<5?C[2]:'#9aa0a8')}}const[x,y]=at(u),[xb,yb]=at(u-.05);line(xb,yb,x,y,4,'#4a5560');line(xb,yb,x,y,2,'#e8eef2');px(x,y,3,'#d8382a')}
+        else{const e=((p*.9+q*1.6)-i*.12-1)/.55;if(e<1){const r=s*.55*Math.sqrt(e);disc(ex,ey,r+1,C[3]);if(e<.75)disc(ex,ey,r*.9,C[2]);if(e<.5)disc(ex,ey,r*.65,C[1]);if(e<.3)disc(ex,ey,r*.4,C[0])}}}
+    },
+    mortar(p,q){if(q<=0){const at=v=>[L2(x0,x1,v),L2(y0-w0*.3,y1,v)-Math.sin(v*PI)*s*2.6];for(let j=8;j>0;j--){const v=p-j*.035;if(v>0){const[x,y]=at(v);px(x,y,2+j*.5,j<3?C[1]:'#8a9098')}}const[x,y]=at(p);disc(x,y,6,'#20262c');disc(x,y,5,'#5a6670');px(x-2,y-2,3,'#c8d2da');return}if(!o.miss)burst(q);dust(q)},
+    tri(p,q){
+      const cs=[FX_COL.Fire,FX_COL.Electricity,FX_COL.Ghost];if(q<=0){cs.forEach((K,i)=>{const y=y0+(i-1)*w0*.28-w0*.2,x=x0+dx*w0*.2;disc(x,y,p*6+1,K[3]);disc(x,y,p*6,K[1]);disc(x,y,p*3,K[0])});if(p<.7)return}
+      const u=q>0?1:(p-.7)/.3,f=q<.5?1:1-(q-.5)/.25;if(f>0)cs.forEach((K,i)=>{const ya=y0+(i-1)*w0*.28-w0*.2,xa=x0+dx*w0*.2,n=Math.round(8*f+Math.sin(q*50+i*2)*1.5),bend=Math.sin(q*12+i*2)*3,ex=L2(xa,x1,u),ey=L2(ya,y1+bend,u);line(xa,ya,ex,ey,n+2,K[3]);line(xa,ya,ex,ey,n,K[2]);line(xa,ya,ex,ey,Math.max(1,n-3),K[1]);line(xa,ya,ex,ey,Math.max(1,n-6),K[0])});if(q>0&&!o.miss)burst(q);
+    },
+    // the trust move: the attacker lights up, then everything it has goes down one line
+    surge(p,q){
+      if(q<.5){const r=w0*(q>0?.6:.75-.25*p);ring(r,2,C[1],x0,y0,.9);ring(r*.75,1,C[0],x0,y0,.9);Q.forEach(l=>px(x0+Math.cos(l.a)*w0*.5*l.r,y0+w0*.4-((p+q*2+l.s)%1)*w0*.9,l.h<.5?2:3,C[l.h<.5?0:1]))}
+      S.beam(p,q);if(q>0){ring(s*(.4+ease(q)*1.3),q>.6?1:3,C[0]);ring(s*(.2+ease(q)*1),q>.6?1:2,C[1])}
+    }
+  };
+  // no shape: the attack as it was before (something flies over, then the burst)
+  const plain=(p,q)=>{if(q<=0)blobs(p);else if(!o.miss)burst(q)};
+  return(p,q)=>{g.clearRect(0,0,c.width,c.height);(S[shape]||plain)(p,q)};
+}
+// A move that heals (kind 'drain'): what it took goes back to the attacker.
+function drainFx(to){
+  if(SIM||RM||!sceneOn())return;const ar=$('arena'),a=$((to==='me'?'foe':'me')+'-blob'),d=$(to+'-blob');if(!ar||!a||!d)return;const old=$('bfx');if(old)old.remove();
+  const R=ar.getBoundingClientRect(),P=3,c=document.createElement('canvas');c.id='bfx';c.width=Math.ceil(R.width/P);c.height=Math.ceil(R.height/P);ar.appendChild(c);
+  const g=c.getContext('2d'),mid=e=>{const r=e.getBoundingClientRect();return[(r.left+r.width/2-R.left)/P,(r.top+r.height*.55-R.top)/P]},[x0,y0]=mid(a),[x1,y1]=mid(d),D=T(520),t0=performance.now();
+  const step=n=>{if(!c.isConnected)return;const t=(n-t0)/D;if(t>=1)return c.remove();g.clearRect(0,0,c.width,c.height);for(let i=0;i<14;i++){const u=Math.min(1,Math.max(0,t*1.5-i*.035));if(u<=0||u>=1)continue;const x=x0+(x1-x0)*u+Math.sin(u*PIx+i)*7*(1-u),y=y0+(y1-y0)*u-Math.sin(u*3.14)*12+Math.cos(i*2.3)*9*(1-u),q=3+i%2;g.fillStyle='#1f6a3a';g.fillRect(Math.round(x)-1,Math.round(y)-1,q+2,q+2);g.fillStyle=i%3?'#8ff0a0':'#eaffea';g.fillRect(Math.round(x),Math.round(y),q,q)}requestAnimationFrame(step)};const PIx=6;requestAnimationFrame(step);
+}
 // The Rune flies from you to the wild monster (over the "You raise the rune" line; no wait of its own).
 function runeFx(){
   if(SIM||RM||!sceneOn())return;const ar=$('arena'),d=$('foe-blob');if(!ar||!d)return;
@@ -4524,12 +4863,20 @@ async function faintFx(slot,m){B.gone[m.uid]=true;const el=$(slot+'-blob');if(el
 // Dice, in this order: (1) the accuracy roll, only for a big move with CONFIG.tiers.accuracy on; (2) the damage roll,
 // only if it hit. With the tiers switches off this is the one damage roll it always was.
 // A limited move (CONFIG.uses) spends one use here, hit or miss, for your monsters and for foes alike. No dice.
+// What a move's kind does once the damage (dealt) is known: a drain heals, a reckless one costs (never the last HP). No dice.
+async function kindAfter(aSlot,dSlot,a,k,dealt){
+  const q=kindOf(k),C=CONFIG.moveKinds;if(!(dealt>0)||q!=='drain'&&q!=='reckless')return;
+  const n=q==='drain'?Math.min(st(a).hp-a.hp,Math.max(1,Math.round(dealt*C.drain))):Math.min(a.hp-1,Math.max(1,Math.round(dealt*C.recoil)));if(!(n>0))return;
+  if(B.disp[a.uid]==null)B.disp[a.uid]=a.hp;
+  if(q==='drain'){drainFx(aSlot);a.hp+=n;sfx('heal');popText(aSlot,`+${n} HP`,'#9be3a0')}else{a.hp-=n;fx(aSlot+'-blob','hit',420);popText(aSlot,`−${n} HP`,'#ffb38a')}
+  await tweenHp(aSlot,a);
+}
 async function strike(aSlot,dSlot,a,d,k,label){
   const C=CONFIG.tiers;
   spendUse(a,k);
   if(C.accuracy&&isBig(k)&&!(roll()<hitChance(a,k))){
     await say(`${label} used ${MOVES[k].n}!`);
-    sfxAtk(k);typeFx(aSlot,MOVES[k].t,{miss:true});fx(aSlot+'-blob',aSlot==='me'?'lunge-me':'lunge-foe',280);await wait(140);
+    sfxAtk(k);typeFx(aSlot,k,{miss:true});fx(aSlot+'-blob',(fxTouch(k)?'lunge-':'cast-')+aSlot,280);await wait(fxLead(k));
     sfx('miss');popText(dSlot,'MISS','#a8998a');await fx(dSlot+'-blob','dodge',380);
     await say(`${label}'s attack missed!`);
     return{d:0,e:1,miss:true};
@@ -4543,13 +4890,15 @@ async function strike(aSlot,dSlot,a,d,k,label){
   await say(`${label} used ${MOVES[k].n}!`);
   if(big)sfx('windup');
   if(big)await fx(aSlot+'-blob','windup',450);
-  sfxAtk(k);typeFx(aSlot,MOVES[k].t,{big});fx(aSlot+'-blob',aSlot==='me'?'lunge-me':'lunge-foe',280);await wait(140);
+  sfxAtk(k);typeFx(aSlot,k,{big:big||CONFIG.moveFx.on&&isBig(k)});fx(aSlot+'-blob',(fxTouch(k)?'lunge-':'cast-')+aSlot,280);await wait(fxLead(k));
+  const dh=d.hp;
   d.hp=Math.max(0,d.hp-r.d);
   buzz(big?[30,40,30]:15);sfx(r.e>1?'hitSuper':r.e<1?'hitWeak':'hit');
   fx(dSlot+'-blob','hit',420);fx(dSlot+'-card','hurt',400);if(r.e>1)fx('arena','quake',380);
   await tweenHp(dSlot,d);
   if(r.e!==1)await say(r.e>1?'It hits hard!':ptOn()?`${nm(d)} shrugs off ${MOVES[k].t} moves.`:'It barely lands.');
   await headBreak(d,dSlot,h0);
+  await kindAfter(aSlot,dSlot,a,k,dh-d.hp);
   if(hold){popText(dSlot,'HOLDS ON','#9be3a0');buzz([20,40,20]);sfx('holdOn');fx(dSlot+'-card','holdon',600);await say(`${nm(d)} holds on for you!`)}
   return r;
 }
@@ -5226,8 +5575,16 @@ if(boxOn()&&S.party){
 // CLAUDE CALL (finish list 1, Dec 22): moves are only refreshed at a level-up, so a monster saved before its line had a move (a Lv 50 one above
 // all) would never get it. On load every owned monster is brought up to movesFor(its species, its level); `used` counts stay. A turn that is
 // about to be played again (RESUME_TURN) keeps the party exactly as it was saved: the next load does it.
-function movesCatchUp(l){(Array.isArray(l)?l:[]).forEach(m=>{if(!monOk(m))return;const n=movesOf(m,m.lvl);if(n.some(k=>!m.moves.includes(k)&&SP[m.sp].ls.some(e=>e[1]===k&&e[0]>=20)))m.moves=n})} // (only for the moves added Dec 22: a repaired monster below them keeps what was saved)
-if(S.party){if(!RESUME_TURN)movesCatchUp(S.party);if(boxOn())movesCatchUp(S.box)}
+// Power moves audit (Dec 26): a monster saved with a move its line no longer has gets the one in its place, in its moves, in the four the player
+// chose and in the use counts. Works on any old save, any number of times (once swapped, there is nothing left to swap). Lv 14's new move: movesCatchUp.
+const lineOf=sp=>{const up={};for(const k in SP)if(SP[k].evo)up[SP[k].evo.to]=k;let s=sp;for(let i=0;i<4&&up[s];i++)s=up[s];return s};
+function movesSwap(l){(Array.isArray(l)?l:[]).forEach(m=>{if(!monOk(m))return;const W=MOVES_WAS[lineOf(m.sp)],has=k=>SP[m.sp].ls.some(e=>e[1]===k);if(!W)return;
+  const to=k=>typeof k==='string'&&!has(k)&&cHas(W,k)&&has(W[k])?W[k]:k,pk=Array.isArray(m.pick),old=(pk?m.pick:m.moves).some(k=>to(k)!==k);
+  m.moves=[...new Set(m.moves.map(to))];if(Array.isArray(m.pick))m.pick=[...new Set(m.pick.map(to))];
+  if(m.used&&typeof m.used==='object')for(const k of Object.keys(m.used))if(to(k)!==k){m.used[to(k)]=m.used[k];delete m.used[k]}
+  if(old)m.moves=movesOf(m,m.lvl)})}
+function movesCatchUp(l){(Array.isArray(l)?l:[]).forEach(m=>{if(!monOk(m))return;const n=movesOf(m,m.lvl);if(n.some(k=>!m.moves.includes(k)&&SP[m.sp].ls.some(e=>e[1]===k&&(e[0]>=20||e[0]>=13&&!!MOVES[k].k))))m.moves=n})} // (only for the moves added Dec 22: a repaired monster below them keeps what was saved)
+if(S.party){if(!RESUME_TURN){movesSwap(S.party);movesCatchUp(S.party)}if(boxOn()){movesSwap(S.box);movesCatchUp(S.box)}}
 // A save from before the rig had to be earned (finish list 13): whoever already had the button keeps it. S.rigV marks every save since.
 if(S.party&&S.rigV===undefined&&CONFIG.suit&&CONFIG.suit.on){if(gemCount()>=CONFIG.suit.afterGem)S.suitGot=true;S.rigV=1}
 ASIDE_OWED=!!S.party&&asideInfo().n>0; // CONTENT safety: monsters are set aside; the player is told once, in the world (asideTell)
@@ -5358,7 +5715,7 @@ async function say(t){B.log.push(t);render();await wait(CONFIG.textDelay)}
 // Smarter trainers (CONFIG.foeAI): is it on for the battle that is open? Pure.
 const foeAIon=()=>{const A=CONFIG.foeAI;return !!(A&&A.on&&B&&B.kind==='trainer'&&B.trainer&&(B.trainer.war||B.trainer.area>=A.fromTown))};
 // The most monster a's best usable move would do to monster d, as power x type x same-type bonus (the sim policy's measure). Pure.
-const bestHit=(a,d)=>{const ks=a.moves.filter(k=>usesLeft(a,k)>0);return Math.max(0,...(ks.length?ks:a.moves).map(k=>{const mv=MOVES[k];return mv.p*eff(mv.t,SP[d.sp].t)*(mv.t===SP[a.sp].t?1.5:1)}))};
+const bestHit=(a,d)=>{const ks=a.moves.filter(k=>usesLeft(a,k)>0);return Math.max(0,...(ks.length?ks:a.moves).map(k=>{const mv=MOVES[k];return mv.p*kindMul(a,d,k)*eff(mv.t,SP[d.sp].t)*(mv.t===SP[a.sp].t?1.5:1)}))};
 // Which foe comes in next (-1: none left). Off: the next in line. sendBest: the standing foe with the best ratio against
 // your monster on the field (ties: the earliest in line). Pure: no dice, so a replayed turn picks the same.
 function nextFoe(){
@@ -5369,7 +5726,7 @@ function nextFoe(){
 }
 function pickFoeMove(f,t){
   const left=f.moves.filter(k=>usesLeft(f,k)>0);
-  const o=(left.length?left:f.moves).map(k=>{const mv=MOVES[k];return{k,v:mv.p*eff(mv.t,SP[t.sp].t)*(mv.t===SP[f.sp].t?1.5:1)}});
+  const o=(left.length?left:f.moves).map(k=>{const mv=MOVES[k];return{k,v:mv.p*kindMul(f,t,k)*eff(mv.t,SP[t.sp].t)*(mv.t===SP[f.sp].t?1.5:1)}});
   if(foeAIon()&&CONFIG.foeAI.alwaysBest)return o.reduce((a,x)=>x.v>a.v?x:a).k; // (smarter trainers: no dice)
   if(B.kind==='wild'&&roll()<.5)return o[ri(0,o.length-1)].k;
   o.sort((a,b)=>b.v-a.v);
@@ -5386,7 +5743,7 @@ async function playerMove(k){
   if(h0-f.hp>0)B.dealt.push({fi:B.fi,uid:m.uid,lvl:lv,d:h0-f.hp}); // who hurt it, at what level (read by captureCalc). A miss deals nothing and is not logged.
   if(f.hp<=0)await foeFainted();
 }
-async function enemyAct(){
+async function enemyAct(fk){ // fk: the move it had already picked this turn ({uid,k}, only when it knows a move that goes first)
   if(B.over)return;const f=foe(),m=me();if(f.hp<=0||m.hp<=0)return;
   if(B.reel){B.reel=false;if(isDragon(f)&&headsOn()){await say(`${nm(f)} is still reeling and can't attack!`);return}} // (CONFIG.mecha.heads) PLACEHOLDER wording
   B.tracks[B.fi].resp.add(m.uid);
@@ -5400,7 +5757,7 @@ async function enemyAct(){
     await say(`Foe ${nm(f)} recovered ${g} HP.`);
     return;
   }
-  await strike('foe','me',f,m,pickFoeMove(f,m),`${B.kind==='wild'?'Wild':'Foe'} ${nm(f)}`);
+  await strike('foe','me',f,m,fk&&fk.uid===f.uid?fk.k:pickFoeMove(f,m),`${B.kind==='wild'?'Wild':'Foe'} ${nm(f)}`);
   if(m.hp<=0)await playerFainted();
 }
 async function foeFainted(){
@@ -5821,9 +6178,10 @@ async function act(k,arg,dice){
       await enemyAct();
     } else if(k==='move'){
       const ps=st(me()).spd,es=st(foe()).spd;
-      if(ps>es||(ps===es&&roll()<.5)){const fi=B.fi;await playerMove(arg);if(!B.over&&!B.forced&&!(ptOn()&&B.fi!==fi))await enemyAct()} // (playtest: a foe sent in after a knock-out does not also attack that turn)
-     
-      else{await enemyAct();if(!B.over&&!B.forced)await playerMove(arg)}
+      // Moves that go first (CONFIG.moveKinds): a foe that knows one picks its move now; two of them, or none: the speeds decide, as always.
+      const f0=foe(),fk=f0.moves.some(x=>kindOf(x)==='quick')&&!foeWillHeal()?{uid:f0.uid,k:pickFoeMove(f0,me())}:null,q=(kindOf(arg)==='quick'?1:0)-(fk&&kindOf(fk.k)==='quick'?1:0);
+      if(q>0||q===0&&(ps>es||(ps===es&&roll()<.5))){const fi=B.fi;await playerMove(arg);if(!B.over&&!B.forced&&!(ptOn()&&B.fi!==fi))await enemyAct(fk)} // (playtest: a foe sent in after a knock-out does not also attack that turn)
+      else{await enemyAct(fk);if(!B.over&&!B.forced)await playerMove(arg)}
     }
   } finally { if(!B.over){B.busy=false;if(TURN===turn)commitTurn();render()} }
 }
@@ -5852,7 +6210,7 @@ async function act(k,arg,dice){
 function simPolicy(){
   if(B.forced)return['switch',S.party.findIndex((m,i)=>i!==B.ai&&m.hp>0)];
   const m=me(),f=foe(),ks=m.moves.concat(trustOf(m)||[]).filter(k=>canUse(m,k));
-  const v=k=>MOVES[k].p*eff(MOVES[k].t,SP[f.sp].t)*(MOVES[k].t===SP[m.sp].t?1.5:1);
+  const v=k=>MOVES[k].p*kindMul(m,f,k)*eff(MOVES[k].t,SP[f.sp].t)*(MOVES[k].t===SP[m.sp].t?1.5:1);
   return ks.length?['move',ks.reduce((a,k)=>v(k)>v(a)?k:a)]:null;
 }
 // The sims' random numbers: a seeded generator to put in Math.random's place (same seed, same numbers). No seed = 1.
@@ -8626,7 +8984,7 @@ function storeAct(){
 //   'bag'    (pause menu): the items you hold. A picks one -> 'bagmon'. Back returns to the pause menu.
 //   'bagmon' (u.item): your party; A uses the item on that monster. One it would do nothing for is dashed with the reason.
 // A and taps are ignored for CONFIG.money.guardMs after a page opens and after each purchase or use.
-const ITEM_PAGES={shop:1,bag:1,bagmon:1},LIST_PAGES={storage:1,stmon:1,shop:1,bag:1,bagmon:1,quests:1,dex:1};
+const ITEM_PAGES={shop:1,bag:1,bagmon:1},LIST_PAGES={storage:1,stmon:1,shop:1,bag:1,bagmon:1,quests:1,dex:1,respect:1}; // CLAUDE CALL: respect page scrolls inside the box so Back never covers the last line
 function openShop(ent){
   if(!shopOk()||!ent||!shopGoods(ent.map).length)return;
   if(!W.ui)openMenu();
@@ -8686,7 +9044,7 @@ function menuDraw(){
   else if(u.page==='quests')h=questPageHtml();
   else if(u.page==='dex')h=dexHtml();
   else if(u.page==='sound')h=soundSettingsHtml(u);
-  else if(u.page==='respect')h=`<h2>How respect works</h2>${ptOn()?respectPlain():''}<div class="whelp">${respectHelp()}</div><button data-i="0" class="on wback">← Back</button>`;
+  else if(u.page==='respect')h=`<h2>How respect works</h2><div class="wlist">${ptOn()?respectPlain():""}<div class="whelp">${respectHelp()}</div></div><button data-i="0" class="on wback">← Back</button>`;
   else if(u.page==='travel'){
     const L=travelList();
     h=`<h2>Travel (test)</h2><div class="sub">Test tool: jump to a town's entrance. Nothing is won or beaten by it.</div>`
@@ -9254,7 +9612,7 @@ function sumMoveRow(m,k,trust){
     if(lim)bits.push(`<span class="uses">${shH('sumUses',{left:usesLeft(m,k),max:maxUses(k)})}</span>`);
   }
   return `<div class="summove${locked?' locked':''}"${trust?` id="sum-trust" data-ok="${locked?0:1}"`:''} data-k="${escAttr(k)}" data-pow="${mv.p}"${lim&&!locked?` data-left="${usesLeft(m,k)}" data-max="${maxUses(k)}"`:''}${c<1&&!locked?` data-hit="${pctTxt(c)}"`:''}>`
-    +`${trust?'★ ':''}<b>${mv.n}</b> <span class="type ${mv.t}">${mv.t}</span>${trust?` <span class="small">${shH('sumTrust')}</span>`:''}<br><span class="small">${bits.join(' · ')}</span></div>`;
+    +`${trust?'★ ':''}<b>${mv.n}</b> <span class="type ${mv.t}">${mv.t}</span>${trust?` <span class="small">${shH('sumTrust')}</span>`:''}<br><span class="small">${bits.join(' · ')}</span>${kindOf(k)?`<br><span class="small mktxt">${MOVE_KINDS[kindOf(k)].txt}</span>`:''}</div>`;
 }
 // The page's body for monster m. stored: it is in storage (no rune bonus, cannot fight or leave).
 function sumBody(m,stored){
@@ -9325,7 +9683,7 @@ function mvDraw(){
   const m=mvMon(),e=document.getElementById('mvover');if(!m||!e)return mvClose();
   const all=movesKnown(m.sp,m.lvl),n=MV.l.length,why=n<4?`Pick ${4-n} more.`:!pickGood(MV.l)?'Keep one move that never runs out.':'';
   e.innerHTML=`<h1>${nm(m)}: moves</h1><div class="sub" id="mv-say">${why||'Four picked. Tap one to take it off.'}</div><div class="mvlist">${all.map(k=>{const v=MOVES[k],on=MV.l.includes(k),c=hitChance(m,k,true),u=maxUses(k);
-    return `<button class="mvb${on?' on':''}" aria-pressed="${on}" data-k="${escAttr(k)}"><span class="mvt">${on?'✓':''}</span><span><b>${v.n}</b> <span class="type ${v.t}">${v.t}</span><br><span class="small">Power ${v.p}${c<1?` · Hits ${pctTxt(c)}`:''}${u!==Infinity?` · ${u} uses`:''}</span></span></button>`}).join('')}</div>
+    return `<button class="mvb${on?' on':''}" aria-pressed="${on}" data-k="${escAttr(k)}"><span class="mvt">${on?'✓':''}</span><span><b>${v.n}</b> <span class="type ${v.t}">${v.t}</span><br><span class="small">Power ${v.p}${c<1?` · Hits ${pctTxt(c)}`:''}${u!==Infinity?` · ${u} uses`:''}${kindOf(k)?`<br>${MOVE_KINDS[kindOf(k)].txt}`:''}</span></span></button>`}).join('')}</div>
     <div class="mvfoot"><button class="primary" id="mv-save" ${why?'disabled':''}>Keep these four</button><button id="mv-back">Back</button></div>`;
   e.querySelectorAll('.mvb').forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=MV.l.indexOf(k),y=e.scrollTop;if(i>=0)MV.l.splice(i,1);else if(MV.l.length<4)MV.l.push(k);else{const t=$('mv-say');t.textContent='That is four. Take one off first.';return}mvDraw();e.scrollTop=y});
   $('mv-save').onclick=mvSave;$('mv-back').onclick=mvClose;
@@ -9791,7 +10149,7 @@ function render(){
       const lim=k=>maxUses(k)!==Infinity,cnt=k=>`${usesLeft(m,k)}/${maxUses(k)}`,out=k=>lim(k)&&usesLeft(m,k)<=0;
       const tout=tok&&out(tk);
       const trust=tk?`<button class="wide trust${tout?' empty':''}" id="b-trust" data-ok="${tok?1:0}" ${tout?'disabled':dis} ${tok?`onclick="act('move','${tk}')"`:'aria-disabled="true" onclick="trustWhy()"'}>★ <b>${MOVES[tk].n}</b> <span class="type ${MOVES[tk].t}">${MOVES[tk].t}</span> <span class="small">${!tok?trustNeed(m):tout?`<span class="uses">${cnt(tk)}</span> · ${NO_USES}`:`pow ${MOVES[tk].p}${acc(tk)}${mu(tk)}${lim(tk)?` · <span class="uses">${cnt(tk)}</span>`:''}`}</span></button>`:'';
-      h+=`<div class="grid" id="b-moves">${m.moves.map(k=>`<button ${out(k)?'disabled class="empty"':dis} data-move="${k}" onclick="act('move','${k}')"><b>${MOVES[k].n}</b>${lim(k)?` <span class="small uses">${cnt(k)}</span>`:''}<br><span class="type ${MOVES[k].t}">${MOVES[k].t}</span> <span class="small">${out(k)?NO_USES:`${mu(k)&&(MOVES[k].t.length>9||acc(k))?'':'pow '}${MOVES[k].p}${acc(k)}${mu(k)}`}</span></button>`).join('')}${trust}</div>
+      h+=`<div class="grid" id="b-moves">${m.moves.map(k=>`<button ${out(k)?'disabled class="empty"':dis} data-move="${k}" onclick="act('move','${k}')"><b>${MOVES[k].n}</b>${lim(k)?` <span class="small uses">${cnt(k)}</span>`:''}<br><span class="type ${MOVES[k].t}">${MOVES[k].t}</span> <span class="small">${out(k)?NO_USES:`${mu(k)&&(MOVES[k].t.length>9||acc(k))?'':'pow '}${MOVES[k].p}${acc(k)}${mu(k)}`}</span>${kindOf(k)?`<span class="mk ${kindOf(k)}">${MOVE_KINDS[kindOf(k)].tag}</span>`:''}</button>`).join('')}${trust}</div>
       <div class="grid${B.kind==='wild'?(moneyOn()?' four':' three'):(moneyOn()?1:0)+(suitBtn?1:0)===2?' three':moneyOn()||suitBtn?' pair':''}" id="b-acts"><button ${dis} id="b-sw" onclick="act('menu','switch')">Switch</button>${moneyOn()?`<button ${dis} id="b-item" onclick="act('menu','items')">${ITEM_T.items}</button>`:''}
       ${suitBtn?`<button ${dis} id="b-suit" class="two" onclick="act('menu','suit')">${SUIT_T.btn}<br><span class="small">${SUIT_T.left.replace('{n}',suitLeft())}</span></button>`:''}
       ${B.kind==='wild'?`<button ${dis} id="b-rune"${runeNote()?' class="two"':''} onclick="act('catch')">${ptOn()?'Catch':'Rune'}${runeNote()?`<br><span class="small" id="b-rune-note">${runeNote()}</span>`:''}</button><button ${dis} onclick="act('run')">Run</button>`:''}</div>`;
@@ -9912,7 +10270,9 @@ render();
 // Reloaded with an evolution scene still owed: it plays now (see runEvo).
 if(S.screen==='evo'&&B&&B.evo)runEvo();
 // Reloaded in the middle of a turn: play that turn again, same action, same dice.
-if(RESUME_TURN){const t=RESUME_TURN;RESUME_TURN=null;act(t.k,t.arg==null?undefined:t.arg,t.dice)}
+if(RESUME_TURN){const t=RESUME_TURN;RESUME_TURN=null;
+  // (the party was left as saved for the replay, see movesSwap: it gets its new moves once that turn is over)
+  Promise.resolve(act(t.k,t.arg==null?undefined:t.arg,t.dice)).then(()=>{if(!S.party)return;const was=JSON.stringify(S.party);movesSwap(S.party);movesCatchUp(S.party);if(JSON.stringify(S.party)===was)return;save();if(B&&!B.over&&S.screen==='battle')render()})}
 // Reloaded between the grass roll and the battle: the battle starts now.
 else if(S.enc)startWild(S.enc);
 }
