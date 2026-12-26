@@ -281,7 +281,7 @@ div.uses{overflow:hidden;text-overflow:ellipsis}
 .scene .blob.cast-foe{animation:bc-foe .28s ease-out}@keyframes bc-foe{35%{transform:translate(7px,-5px) scale(.94)}70%{transform:translate(-8px,5px) scale(1.05);filter:brightness(1.35)}}
 #b-moves button{position:relative}
 #b-moves .mk{position:absolute;right:5px;top:-8px;padding:0 6px;border-radius:8px;font-size:10.5px;line-height:14px;font-weight:700;background:#2a2119;border:1px solid #c9a14a;color:#ffe2a0;pointer-events:none}
-#b-moves .mk.drain{border-color:#5fb56c;color:#b7f0bd}#b-moves .mk.reckless{border-color:#d8693c;color:#ffc2a0}#b-moves .mk.fury{border-color:#c94f6a;color:#ffc0cc}#b-moves .mk.quick{border-color:#5aa6d8;color:#bfe6ff}
+#b-moves .mk.burn{border-color:#f0913a;color:#ffd0a0}#b-moves .mk.sleep{border-color:#8f9cf0;color:#d3d9ff}#b-moves .mk.drain{border-color:#5fb56c;color:#b7f0bd}#b-moves .mk.reckless{border-color:#d8693c;color:#ffc2a0}#b-moves .mk.fury{border-color:#c94f6a;color:#ffc0cc}#b-moves .mk.quick{border-color:#5aa6d8;color:#bfe6ff}
 .scene .blob.gone{opacity:0;transform:translateY(46%) scaleY(.35);transition:transform .5s ease-in,opacity .42s ease-in .1s}
 .scene .blob.held{filter:brightness(1.5) sepia(1) hue-rotate(5deg) saturate(1.6);transform:scale(.62)}
 .scene .blob.held.gone{transform:scale(0);filter:brightness(3)}
@@ -492,6 +492,22 @@ img.micon.px{image-rendering:pixelated}
 /* "Rotate your phone" notice: covers the game while the screen is landscape and too short (see CONFIG.rotateBelowH) */
 #rotate{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:50;background:var(--bg);align-items:center;justify-content:center;text-align:center;padding:20px;font-size:17px;touch-action:none}
 #rotate.on{display:flex}
+/* burn and sleep (CONFIG.status): the word in the HP row, pixel flames or Zs over the monster */
+.stchip{display:inline-block;margin-left:5px;padding:0 6px;border-radius:7px;font-size:10px;line-height:11px;font-weight:700;vertical-align:top;margin-top:1px}.stchip.burn{background:#c2481a;color:#fff1d6}.stchip.sleep{background:#4a55b8;color:#eef0ff}
+.stfx{display:none}.scene .stfx{display:block;position:absolute;width:var(--mon);height:var(--mon);pointer-events:none;z-index:1}.scene #slot-foe .stfx{right:5%;top:calc(100cqh*.5 - var(--mon)*.92)}.scene #slot-me .stfx{left:1.5%;bottom:12px}
+.slot:has(.gone)>.stfx{display:none!important}
+.stfx i{position:absolute;display:block}
+.stfx.burn i{bottom:2%;width:15px;height:21px;opacity:0;animation:stflame 1.1s steps(7) infinite}
+.stfx.burn i::before{content:"";position:absolute;left:0;top:0;width:3px;height:3px}
+.stfx.burn i::before{box-shadow:6px 0 #ffb347,6px 3px #ff8a2a,3px 6px #ff8a2a,6px 6px #ffb347,9px 6px #ff8a2a,3px 9px #e8501a,6px 9px #ffb347,9px 9px #ff8a2a,0 12px #e8501a,3px 12px #ff8a2a,6px 12px #ffe07a,9px 12px #ffb347,12px 12px #e8501a,0 15px #c2300f,3px 15px #ffb347,6px 15px #fff3b8,9px 15px #ffe07a,12px 15px #c2300f,3px 18px #e8501a,6px 18px #ffb347,9px 18px #e8501a}
+.stfx.burn i:nth-child(1){left:8%}.stfx.burn i:nth-child(2){left:24%;animation-delay:-.35s;bottom:16%}.stfx.burn i:nth-child(3){left:41%;animation-delay:-.7s}.stfx.burn i:nth-child(4){left:58%;animation-delay:-.2s;bottom:12%}.stfx.burn i:nth-child(5){left:74%;animation-delay:-.55s}.stfx.burn i:nth-child(6){left:33%;animation-delay:-.9s;bottom:30%}.stfx.burn i:nth-child(7){left:64%;animation-delay:-.45s;bottom:34%}
+@keyframes stflame{0%{transform:translateY(6px) scale(1.3);opacity:0}25%{opacity:1}70%{opacity:.95}100%{transform:translateY(-26px) scale(.8);opacity:0}}
+.stfx.sleep i{left:54%;top:22%;width:15px;height:15px;opacity:0;animation:stzzz 2.7s steps(16) infinite}
+.stfx.sleep i::before{content:"";position:absolute;left:0;top:0;width:3px;height:3px;filter:drop-shadow(0 0 1px #1a1440) drop-shadow(1px 1px 0 #1a1440);box-shadow:0 0 #eef0ff,3px 0 #eef0ff,6px 0 #eef0ff,9px 0 #eef0ff,12px 0 #eef0ff,9px 3px #c3cbff,6px 6px #c3cbff,3px 9px #c3cbff,0 12px #a9b4ff,3px 12px #a9b4ff,6px 12px #a9b4ff,9px 12px #a9b4ff,12px 12px #a9b4ff}
+.stfx.sleep i:nth-child(2){animation-delay:-.9s}.stfx.sleep i:nth-child(3){animation-delay:-1.8s}#slot-foe .stfx.sleep i{left:30%}
+@keyframes stzzz{0%{transform:translate(0,8px) scale(.6);opacity:0}20%{opacity:1}75%{opacity:1}100%{transform:translate(26px,-44px) scale(1.5);opacity:0}}
+.scene .slot:has(>.stfx.sleep) .blob.art img{filter:brightness(.72) saturate(.75) drop-shadow(0 0 1px rgba(255,244,220,.6))}.scene .slot:has(>.stfx.burn) .blob.art img{filter:drop-shadow(0 0 5px rgba(255,130,40,.85)) saturate(1.15)}
+@media (prefers-reduced-motion:reduce){.stfx i{opacity:1!important;animation:none!important}.stfx.sleep i:nth-child(2){transform:translate(13px,-16px)}.stfx.sleep i:nth-child(3){transform:translate(26px,-32px)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 <style id="skin">
@@ -975,6 +991,15 @@ const CONFIG={
     finisher:1.35,             // finisher: this much harder on a target at half HP or less
     fury:1.35,                 // fury: this much harder while the attacker is at half HP or less
     drain:.34},                // drain: the attacker heals this share of what it dealt.   (quick: goes first, whatever the speeds)
+  // CLAUDE CALL (Dec 26, Justin's card "Add them now"): moves that burn or put to sleep (kind 'burn' / 'sleep'). A state lives in the battle only
+  // (B.stat, saved with it) and is gone when it ends. on:false = nobody learns such a move and nothing burns or sleeps: the game as it was.
+  status:{on:true,
+    burn:1/12,                 // a burn takes this share of full HP at the end of every turn, until a healing item, a level-up or the end of the battle. Fire never burns
+    bossBurn:1/40,             // the same from Mechdragon, whose HP bar is a whole team's
+    sleepChance:.65,           // how often a sleep move puts its target to sleep (one roll). Mecha never sleep; nobody falls asleep twice in one battle
+    foeSleepChance:.3,         // the same for a foe's (Gen 1 made foes' status moves fail more, too; at .65 Riptide got stuck in 10% of the sims' journeys)
+    sleepTurns:[1,2],          // turns lost, from / to (one roll)
+    burnWorth:1.7,sleepWorth:2},  // how much better than its power a foe (and the sims' player) rates such a move while it can still work
   moveFx:{on:true},            // every move is drawn as what it is (MOVE_FX, FX_SHAPES). false = a ball flies over and bursts, as before
   // CLAUDE CALL (finish list 1, Dec 22): foes learn slowly. A foe gets the moves its line learns at `from` or later
   // `lag` levels late, so the new moves are something your monsters have first. Wild ones the same
@@ -1385,15 +1410,23 @@ const CONTENT=(typeof window!=='undefined'&&window.__CONTENT)||{
     eclipsewings:{name:'Eclipse Wings',type:'Dark',power:70,fx:'wings'}, dreamdrain:{name:'Dream Drain',type:'Dark',power:55,fx:'wisps',kind:'drain'}, totaleclipse:{name:'Total Eclipse',type:'Dark',power:85,fx:'vortex',kind:'finisher'},
     hollowstare:{name:'Hollow Stare',type:'Dark',power:40,fx:'gaze'}, winterhunger:{name:'Winter Hunger',type:'Dark',power:45,fx:'claws',kind:'finisher'}, famineclaw:{name:'Famine Claw',type:'Dark',power:55,fx:'claws',kind:'drain'},
     faminehowl:{name:'Famine Howl',type:'Dark',power:85,fx:'roar',kind:'fury'}, shadowdart:{name:'Shadow Dart',type:'Dark',power:40,fx:'darts'}, blackoutcharge:{name:'Blackout Charge',type:'Dark',power:50,fx:'horns',kind:'reckless'},
-    hornednight:{name:'Horned Night',type:'Dark',power:85,fx:'horns',kind:'reckless'}
+    hornednight:{name:'Horned Night',type:'Dark',power:85,fx:'horns',kind:'reckless'},
+    // Burn and sleep (Dec 26, CONFIG.status): one a line at Lv 23, for 17 lines. In the lists they stand BEFORE the Lv 11-13 big move, so the four a
+    // monster has at Lv 40 and up are the four it always had (this one is then on "Change moves").
+    wildbrand:{name:'Wild Brand',type:'Fire',power:45,fx:'claws',kind:'burn'}, hotpitch:{name:'Hot Pitch',type:'Fire',power:45,fx:'shot',kind:'burn'}, sparkshower:{name:'Spark Shower',type:'Fire',power:45,fx:'rain',kind:'burn'},
+    sunscald:{name:'Sun Scald',type:'Fire',power:45,fx:'flash',kind:'burn'}, clingingash:{name:'Clinging Ash',type:'Fire',power:45,fx:'wisps',kind:'burn'}, scaldingtide:{name:'Scalding Tide',type:'Water',power:45,fx:'wave',kind:'burn'},
+    arcburn:{name:'Arc Burn',type:'Electricity',power:45,fx:'beam',kind:'burn'}, tailfire:{name:'Tail Fire',type:'Light',power:45,fx:'tail',kind:'burn'},
+    drowsypollen:{name:'Drowsy Pollen',type:'Grass',power:30,fx:'dream',kind:'sleep'}, slowyawn:{name:'Slow Yawn',type:'Grass',power:30,fx:'dream',kind:'sleep'}, gravespores:{name:'Grave Spores',type:'Grass',power:30,fx:'dream',kind:'sleep'},
+    deepsong:{name:'Deep Song',type:'Water',power:30,fx:'dream',kind:'sleep'}, lurelight:{name:'Lure Light',type:'Water',power:30,fx:'dream',kind:'sleep'}, hypnocoil:{name:'Hypno Coil',type:'Electricity',power:30,fx:'dream',kind:'sleep'},
+    gravelullaby:{name:'Grave Lullaby',type:'Ghost',power:30,fx:'dream',kind:'sleep'}, dawnhush:{name:'Dawn Hush',type:'Light',power:30,fx:'dream',kind:'sleep'}, nighthush:{name:'Night Hush',type:'Dark',power:30,fx:'dream',kind:'sleep'}
   },
   species:{
-    cindrake:{learn:[[1,'tackle'],[1,'ember'],[8,'bite'],[14,'flashpounce'],[11,'flamelash'],[22,'cinderfang'],[30,'loosecurrent'],[40,'hellroar']]}, // Wildfire
-    brookit:{learn:[[1,'tackle'],[1,'bubble'],[8,'gore'],[14,'tidecharge'],[11,'tidecrash'],[22,'undertow'],[30,'gravelspray'],[40,'drowningwall']]}, // Riptide
-    sprigler:{learn:[[1,'tackle'],[1,'vinesnap'],[8,'bite'],[14,'leafambush'],[11,'thornburst'],[22,'bramblecoil'],[30,'backwash'],[40,'elderbloom']]}, // Mossaurus
-    emberat:{learn:[[1,'tackle'],[4,'tarspit'],[14,'boarrush'],[13,'boilingtar'],[22,'burningtusk'],[30,'stampede'],[40,'tarpitblaze']]}, // Tarog
-    cinderbug:{learn:[[1,'nibble'],[4,'ember'],[14,'emberleech'],[13,'furnacespray'],[22,'magmapincer'],[30,'rootlash'],[40,'meltdown']]}, // Cinderbug
-    mossling:{learn:[[1,'scratch'],[4,'vinesnap'],[14,'sapdrain'],[13,'thornburst'],[22,'timberclaw'],[30,'gravelspray'],[40,'timberfall']]}, // Groveloth
+    cindrake:{learn:[[1,'tackle'],[1,'ember'],[8,'bite'],[14,'flashpounce'],[23,'wildbrand'],[11,'flamelash'],[22,'cinderfang'],[30,'loosecurrent'],[40,'hellroar']]}, // Wildfire
+    brookit:{learn:[[1,'tackle'],[1,'bubble'],[8,'gore'],[14,'tidecharge'],[23,'scaldingtide'],[11,'tidecrash'],[22,'undertow'],[30,'gravelspray'],[40,'drowningwall']]}, // Riptide
+    sprigler:{learn:[[1,'tackle'],[1,'vinesnap'],[8,'bite'],[14,'leafambush'],[23,'drowsypollen'],[11,'thornburst'],[22,'bramblecoil'],[30,'backwash'],[40,'elderbloom']]}, // Mossaurus
+    emberat:{learn:[[1,'tackle'],[4,'tarspit'],[14,'boarrush'],[23,'hotpitch'],[13,'boilingtar'],[22,'burningtusk'],[30,'stampede'],[40,'tarpitblaze']]}, // Tarog
+    cinderbug:{learn:[[1,'nibble'],[4,'ember'],[14,'emberleech'],[23,'sparkshower'],[13,'furnacespray'],[22,'magmapincer'],[30,'rootlash'],[40,'meltdown']]}, // Cinderbug
+    mossling:{learn:[[1,'scratch'],[4,'vinesnap'],[14,'sapdrain'],[23,'slowyawn'],[13,'thornburst'],[22,'timberclaw'],[30,'gravelspray'],[40,'timberfall']]}, // Groveloth
     archwing:{learn:[[1,'wingslap'],[4,'leafdart'],[14,'firstflight'],[13,'featherstorm'],[22,'talonrake'],[30,'paleflash'],[40,'canopydive']]}, // Archwing
     puddlet:{learn:[[1,'shellbump'],[4,'bubble'],[14,'skitter'],[13,'tidecrash'],[22,'brinepincer'],[30,'stampede'],[40,'swarmtide']]}, // Tidebite
     mudlurk:{learn:[[1,'tailflick'],[4,'mudspit'],[14,'mudleech'],[13,'mudslide'],[22,'bogsnap'],[30,'rootlash'],[40,'swallowwhole']]}, // Mudlurk
@@ -1401,25 +1434,25 @@ const CONTENT=(typeof window!=='undefined'&&window.__CONTENT)||{
     diamondback:{learn:[[1,'tackle'],[1,'shardspit'],[8,'bite'],[14,'diamonddash'],[12,'boulderslam'],[22,'gemfang'],[30,'rootlash'],[40,'crystalspine']]}, // Diamondback
     staticback:{learn:[[1,'tackle'],[1,'spark'],[8,'tailslam'],[14,'staticdash'],[12,'thundercrash'],[22,'thagomizer'],[30,'gravelspray'],[40,'stormcall']]}, // Staticback
     p2a:{learn:[[1,'shellbump'],[4,'inkjet'],[14,'siphon'],[13,'whorlcutter'],[22,'tentaclewrap'],[30,'coldhand'],[40,'maelstrom']]}, // Whorlet
-    p2b:{learn:[[1,'flipperslap'],[1,'bubble'],[8,'neckswing'],[14,'surfacerush'],[12,'tidecrash'],[22,'deepbreath'],[30,'loosecurrent'],[40,'leviathanwave']]}, // Nessling
+    p2b:{learn:[[1,'flipperslap'],[1,'bubble'],[8,'neckswing'],[14,'surfacerush'],[23,'deepsong'],[12,'tidecrash'],[22,'deepbreath'],[30,'loosecurrent'],[40,'leviathanwave']]}, // Nessling
     p2c:{learn:[[1,'headbutt'],[1,'rocktoss'],[14,'skullrush'],[12,'cavein'],[22,'fossilcrush'],[30,'emberspit'],[40,'skullquake']]}, // Bonknot
     p2d:{learn:[[1,'stingerjab'],[4,'leafdart'],[14,'blur'],[13,'razorwings'],[22,'needledrain'],[30,'loosecurrent'],[40,'ferncyclone']]}, // Fernfly
-    ph_fire_a1:{learn:[[1,'tackle'],[1,'sailglare'],[8,'bite'],[14,'heatstroke'],[12,'scorchwave'],[22,'searingjaw'],[30,'gravelspray'],[40,'solarsail']]}, // Sailscorch
-    ph_fire_b1:{learn:[[1,'grasp'],[1,'ashbreath'],[8,'clobber'],[14,'lastcoal'],[12,'hollowblaze'],[22,'smother'],[30,'blackdrip'],[40,'voidpyre']]}, // Ashmaw
+    ph_fire_a1:{learn:[[1,'tackle'],[1,'sailglare'],[8,'bite'],[14,'heatstroke'],[23,'sunscald'],[12,'scorchwave'],[22,'searingjaw'],[30,'gravelspray'],[40,'solarsail']]}, // Sailscorch
+    ph_fire_b1:{learn:[[1,'grasp'],[1,'ashbreath'],[8,'clobber'],[14,'lastcoal'],[23,'clingingash'],[12,'hollowblaze'],[22,'smother'],[30,'blackdrip'],[40,'voidpyre']]}, // Ashmaw
     ph_water_a1:{learn:[[1,'shellbump'],[1,'bubble'],[8,'shellspin'],[14,'waverider'],[12,'geyser'],[22,'reefcrush'],[30,'gravelspray'],[40,'drowningwall']]}, // Tortide
-    ph_water_b1:{learn:[[1,'nip'],[1,'blackbubble'],[8,'bite'],[14,'falselight'],[12,'pressurecrush'],[22,'needlemaw'],[30,'loosecurrent'],[40,'abyssalgulp']]}, // Gloomgill
+    ph_water_b1:{learn:[[1,'nip'],[1,'blackbubble'],[8,'bite'],[14,'falselight'],[23,'lurelight'],[12,'pressurecrush'],[22,'needlemaw'],[30,'loosecurrent'],[40,'abyssalgulp']]}, // Gloomgill
     ph_grass_a1:{learn:[[1,'headbutt'],[1,'seedshot'],[8,'gore'],[14,'thorncharge'],[12,'thornburst'],[22,'briarhorn'],[30,'paleflash'],[40,'elderbloom']]}, // Frillsprout
-    ph_grass_b1:{learn:[[1,'grasp'],[1,'sporepuff'],[8,'clobber'],[14,'rotfeed'],[12,'moldstorm'],[22,'graveroots'],[30,'coldhand'],[40,'corpsebloom']]}, // Rotbloom
+    ph_grass_b1:{learn:[[1,'grasp'],[1,'sporepuff'],[8,'clobber'],[14,'rotfeed'],[23,'gravespores'],[12,'moldstorm'],[22,'graveroots'],[30,'coldhand'],[40,'corpsebloom']]}, // Rotbloom
     ph_rock_a1:{learn:[[1,'scratch'],[1,'rocktoss'],[8,'maul'],[14,'denrage'],[12,'boulderslam'],[22,'stonepaw'],[30,'stampede'],[40,'mountainroar']]}, // Cavecub
     ph_rock_b1:{learn:[[1,'scuttle'],[1,'shardspit'],[8,'bite'],[14,'crystalfeed'],[12,'geodeburst'],[22,'amethystmaw'],[30,'blackdrip'],[40,'monolith']]}, // Geodread
-    ph_electricity_a1:{learn:[[1,'wingslap'],[1,'spark'],[8,'wingbeat'],[14,'lightningdive'],[12,'thundercrash'],[22,'statictalon'],[30,'paleflash'],[40,'thunderhead']]}, // Joltdactyl
-    ph_electricity_b1:{learn:[[1,'stingerjab'],[1,'hexspark'],[8,'squeeze'],[14,'livewire'],[12,'shockcoil'],[22,'staticfang'],[30,'coldhand'],[40,'stormeye']]}, // Hexcoil
+    ph_electricity_a1:{learn:[[1,'wingslap'],[1,'spark'],[8,'wingbeat'],[14,'lightningdive'],[23,'arcburn'],[12,'thundercrash'],[22,'statictalon'],[30,'paleflash'],[40,'thunderhead']]}, // Joltdactyl
+    ph_electricity_b1:{learn:[[1,'stingerjab'],[1,'hexspark'],[8,'squeeze'],[14,'livewire'],[23,'hypnocoil'],[12,'shockcoil'],[22,'staticfang'],[30,'coldhand'],[40,'stormeye']]}, // Hexcoil
     ph_ghost_a1:{learn:[[1,'nip'],[1,'phantomfin'],[8,'bite'],[14,'bloodscent'],[12,'ph_ghost_2'],[22,'palejaws'],[30,'backwash'],[40,'extincthunger']]}, // Driftfin
-    ph_ghost_b1:{learn:[[1,'grasp'],[1,'corpsecandle'],[8,'chainswing'],[14,'soulsip'],[12,'ph_ghost_2'],[22,'gravechill'],[30,'emberspit'],[40,'lastrattle']]}, // Wickwight
-    ph_light_a1:{learn:[[1,'tackle'],[1,'ph_light_1'],[8,'tuskswing'],[14,'shootingstar'],[12,'ph_light_2'],[22,'cometram'],[30,'emberspit'],[40,'starfall']]}, // Commut
-    ph_light_b1:{learn:[[1,'hoofkick'],[1,'stardapple'],[8,'antlertoss'],[14,'dawnstep'],[12,'crownflare'],[22,'starantler'],[30,'rootlash'],[40,'dawnbreaker']]}, // Dawnfawn
+    ph_ghost_b1:{learn:[[1,'grasp'],[1,'corpsecandle'],[8,'chainswing'],[14,'soulsip'],[23,'gravelullaby'],[12,'ph_ghost_2'],[22,'gravechill'],[30,'emberspit'],[40,'lastrattle']]}, // Wickwight
+    ph_light_a1:{learn:[[1,'tackle'],[1,'ph_light_1'],[8,'tuskswing'],[14,'shootingstar'],[23,'tailfire'],[12,'ph_light_2'],[22,'cometram'],[30,'emberspit'],[40,'starfall']]}, // Commut
+    ph_light_b1:{learn:[[1,'hoofkick'],[1,'stardapple'],[8,'antlertoss'],[14,'dawnstep'],[23,'dawnhush'],[12,'crownflare'],[22,'starantler'],[30,'rootlash'],[40,'dawnbreaker']]}, // Dawnfawn
     ph_dark_a1:{learn:[[1,'scratch'],[1,'ph_dark_1'],[8,'bite'],[14,'nightfeed'],[12,'ph_dark_2'],[22,'nightrend'],[30,'coldhand'],[40,'riftmaw']]}, // Umbrite
-    ph_dark_b1:{learn:[[1,'wingslap'],[1,'blackdust'],[8,'wingbeat'],[14,'silentswoop'],[12,'eclipsewings'],[22,'dreamdrain'],[30,'loosecurrent'],[40,'totaleclipse']]}, // Hushwing
+    ph_dark_b1:{learn:[[1,'wingslap'],[1,'blackdust'],[8,'wingbeat'],[14,'silentswoop'],[23,'nighthush'],[12,'eclipsewings'],[22,'dreamdrain'],[30,'loosecurrent'],[40,'totaleclipse']]}, // Hushwing
     ph_dark_c1:{learn:[[1,'grasp'],[1,'hollowstare'],[8,'rake'],[13,'winterhunger'],[14,'ph_dark_2'],[22,'famineclaw'],[30,'gravelspray'],[40,'faminehowl']]}, // Wendigaunt
     ph_dark_d1:{learn:[[1,'scratch'],[1,'shadowdart'],[8,'gore'],[13,'blackoutcharge'],[14,'ph_dark_2'],[22,'nightrend'],[30,'rootlash'],[40,'hornednight']]} // Hornshade
   },
@@ -2248,10 +2281,21 @@ function cPicSet(v,label){
 // --- moves ---
 // What a move does besides its damage (CONFIG.moveKinds): tag = on the battle button, txt = on the Summary and Change moves pages.
 const MOVE_KINDS={quick:{tag:'goes first',txt:'Goes first.'},drain:{tag:'heals you',txt:'Heals the attacker for a third of the damage.'},reckless:{tag:'recoil',txt:'Hits harder, but hurts the attacker too.'},
-  finisher:{tag:'finisher',txt:'Hits harder when the target is at half HP or less.'},fury:{tag:'comeback',txt:'Hits harder when the attacker is at half HP or less.'}};
-const kindOf=k=>{const C=CONFIG.moveKinds,m=MOVES[k];return C&&C.on&&m&&m.k&&cHas(MOVE_KINDS,m.k)?m.k:null};
+  finisher:{tag:'finisher',txt:'Hits harder when the target is at half HP or less.'},fury:{tag:'comeback',txt:'Hits harder when the attacker is at half HP or less.'},
+  burn:{tag:'burn',txt:'Burns the target: it loses HP every turn until it is healed. Fire never burns.'},sleep:{tag:'sleep',txt:'Can put the target to sleep for a turn or two, once a battle. Mecha never sleep.'}};
+const STATUS_KINDS=['burn','sleep'],statusOn=()=>!!(CONFIG.status&&CONFIG.status.on);
+const kindOf=k=>{const C=CONFIG.moveKinds,m=MOVES[k];return C&&C.on&&m&&m.k&&cHas(MOVE_KINDS,m.k)&&(statusOn()||!STATUS_KINDS.includes(m.k))?m.k:null};
 // How much harder move k hits right now, from monster a on monster d. Pure: no dice.
 const kindMul=(a,d,k)=>{const q=kindOf(k),C=CONFIG.moveKinds;return q==='reckless'?C.reckless:q==='finisher'&&d.hp*2<=st(d).hp?C.finisher:q==='fury'&&a.hp*2<=st(a).hp?C.fury:1};
+// ----- Burn and sleep (CONFIG.status) -----
+// B.stat: {monster uid: {burn:{uid,lvl} (who lit it), sleep: turns still to lose, slept: true once it has been put to sleep}}.
+const statRec=m=>B&&B.stat&&own(B.stat,m.uid)?B.stat[m.uid]:null;
+const statOf=m=>{const r=statRec(m);return !r?null:r.sleep!==undefined?'sleep':r.burn?'burn':null}; // what its card shows (sleep 0: it wakes when it next acts)
+const statCan=(d,q)=>{const r=statRec(d)||{};return q==='burn'?SP[d.sp].t!=='Fire'&&!r.burn:q==='sleep'?SP[d.sp].t!=='Mecha'&&!r.slept:false};
+const statCure=m=>{const r=statRec(m);if(!r)return null;const was=statOf(m);delete r.burn;delete r.sleep;if(!r.slept)delete B.stat[m.uid];return was}; // returns what it was cured of
+const burnTick=m=>Math.max(1,Math.round(st(m).hp*(isDragon(m)?CONFIG.status.bossBurn:CONFIG.status.burn)));
+// What move k is worth to monster a against d when it is CHOSEN (foes, the sims' player): kindMul, and more for a state it can still cause.
+const kindWorth=(a,d,k)=>{const q=kindOf(k);return STATUS_KINDS.includes(q)?B&&statCan(d,q)&&d.hp*2>st(d).hp?CONFIG.status[q+'Worth']:1:kindMul(a,d,k)};
 // Moves that a line knew before Dec 26 and what stands in their place now, by line (stage 1). Old saves only: see movesSwap().
 const MOVES_WAS={brookit:{bite:'gore'},
   emberat:{ember:'tarspit',flamelash:'boilingtar',cinderfang:'burningtusk',hellroar:'tarpitblaze'},
@@ -2293,7 +2337,7 @@ const MOVE_FX={tackle:'slam',bite:'fangs',ember:'shot',flamelash:'lash',bubble:'
   spark:'shot',thundercrash:'bolt',firesurge:'surge',watersurge:'surge',grasssurge:'surge',rocksurge:'surge',electricitysurge:'surge',ph_ghost_1:'claws',ph_ghost_2:'slam',ph_light_1:'shot',ph_light_2:'slam',
   ph_dark_1:'fangs',ph_dark_2:'vortex',ph_ghostsurge:'surge',ph_lightsurge:'surge',ph_darksurge:'surge',mecha_1:'gun',mecha_2:'missiles',mecha_gat:'gun',mecha_blade:'claws',mecha_bomb:'rain',mecha_mortar:'mortar',mecha_tri:'tri'};
 // Every shape: 1 = the attacker goes in with its body, 0 = it stays back and sends something.
-const FX_SHAPES={fangs:1,claws:1,slam:1,horns:1,tail:1,stomp:1,pincers:1,wings:0,lash:0,coil:0,shot:0,breath:0,beam:0,wave:0,bolt:0,spikes:0,rain:0,wisps:0,vortex:0,roar:0,gaze:0,flash:0,hand:0,bloom:0,darts:0,
+const FX_SHAPES={fangs:1,claws:1,slam:1,horns:1,tail:1,stomp:1,pincers:1,wings:0,lash:0,coil:0,shot:0,breath:0,beam:0,wave:0,bolt:0,spikes:0,rain:0,wisps:0,vortex:0,roar:0,gaze:0,flash:0,hand:0,bloom:0,darts:0,dream:0,
   gun:0,missiles:0,mortar:0,tri:0,surge:0};
 const fxOf=k=>{const C=CONFIG.moveFx,m=MOVES[k],f=C&&C.on&&m?m.fx||(cHas(MOVE_FX,k)?MOVE_FX[k]:null):null;return f&&cHas(FX_SHAPES,f)?f:null};
 const fxTouch=k=>{const f=fxOf(k);return !f||!!FX_SHAPES[f]};
@@ -2350,7 +2394,7 @@ function cSpecies(id,d,base){
         else if(MOVES[mv].trust)bad.push(`${cShow(mv)} is a trust move and cannot be in learn`);
       });
       if(!L.some(e=>e[0]===1))bad.push('learn needs at least one move at level 1');
-      if(!bad.length)o.ls=L.map(e=>[e[0],e[1]]);
+      if(!bad.length)o.ls=L.map(e=>[e[0],e[1]]).filter(e=>statusOn()||!STATUS_KINDS.includes(MOVES[e[1]].k));
     }
   }
   if(!base)[['n','name'],['t','type'],['b','stats'],['x','xp'],['c','catch'],['ls','learn']].forEach(([k,f])=>{if(o[k]===undefined&&d[f]===undefined)bad.push(`a new species needs ${f}`)});
@@ -4811,6 +4855,13 @@ function fxPainter(c,A,B,type,shape,o){
       for(const lay of[1,0]){const M=8;for(let i=0;i<M;i++){const a=(i+lay*.5)/M*6.283+q*.5,r=s*(lay?1.05:.68)*o1*(1+(1-f)*1.4),x=x1+Math.cos(a)*r,y=y1+Math.sin(a)*r*.85,n=s*(lay?.36:.3)*f;if(n>1){disc(x,y,n+1,pc[3]);disc(x,y,n,lay?pc[2]:pc[1]);disc(x-n*.2,y-n*.3,n*.45,pc[lay?1:0])}}}
       if(f>.3){disc(x1,y1,s*.34*f+1,'#6a4a10');disc(x1,y1,s*.34*f,'#f2c84a');disc(x1-1,y1-1,s*.15*f,'#fff6cf')}accent(q);
     },
+    // slow rings and drifting motes roll over, then Zs rise from the target
+    dream(p,q){
+      const u=p<1?p:1;if(q<=0){for(let i=0;i<4;i++){const v=u*1.15-i*.2;if(v<=0||v>1)continue;const x=L2(x0,x1,v),y=L2(y0,y1,v)+Math.sin(v*7+i)*s*.3,r=s*(.2+v*.55);ring(r,3,C[3],x,y,.75);ring(r,1,C[i%2],x,y,.75)}
+        Q.forEach((l,i)=>{const v=u*1.2-l.s*.5;if(v<=0||v>1)return;const x=L2(x0,x1,v)+Math.sin(v*9+l.a)*5,y=L2(y0,y1,v)+(l.r-.7)*s*1.9;px(x,y,4,C[3]);px(x,y,2,C[i%3])});return}
+      if(o.miss)return;const f=q>.75?1-(q-.75)*4:1;for(let i=0;i<3;i++){const e=(q*1.3+i/3)%1;ring(s*(1.25-e*.9),e>.7?1:2,C[1+i%2],x1,y1,.7)}
+      for(let i=0;i<3;i++){const e=q*1.5-i*.22;if(e<=0||e>1.1)continue;const n=(3+i*1.6)*f,x=x1+dx*(i-1)*s*.35+Math.sin(e*6)*3,y=y1-s*.2-e*s*1.3;if(n>1)for(const[w1,col]of[[4,'#1a1440'],[2,'#f4f2ff']]){line(x-n,y-n,x+n,y-n,w1,col);line(x+n,y-n,x-n,y+n,w1,col);line(x-n,y+n,x+n,y+n,w1,col)}}
+    },
     darts(p,q){
       const M=o.big?12:7,all=p+q*1.1;for(let i=0;i<M;i++){const l=Q[i],u=(all-i/M*.55)/.6;if(u<=0||q>.8)continue;const v=Math.min(1,u),ey=y1+(l.r-.72)*s*1.9,ex=x1-dx*s*.2+(l.h-.5)*s*.9,x=L2(x0,ex,v),y=L2(y0,ey,v),an=Math.atan2(ey-y0,ex-x0),len=9;line(x-Math.cos(an)*len,y-Math.sin(an)*len,x,y,4,C[3]);line(x-Math.cos(an)*len,y-Math.sin(an)*len,x,y,2,C[1]);px(x,y,2,C[0]);if(u>=1&&u<1.35)star(5,1,C[0],x,y)}
       accent(q);
@@ -4871,6 +4922,39 @@ async function kindAfter(aSlot,dSlot,a,k,dealt){
   if(q==='drain'){drainFx(aSlot);a.hp+=n;sfx('heal');popText(aSlot,`+${n} HP`,'#9be3a0')}else{a.hp-=n;fx(aSlot+'-blob','hit',420);popText(aSlot,`−${n} HP`,'#ffb38a')}
   await tweenHp(aSlot,a);
 }
+// A burn or a sleep that the move brings (kind 'burn' / 'sleep'), once the hit is over. Dice: none for a burn; for a sleep that could work one
+// for whether it does, and one more for how long.
+async function statusAfter(dSlot,a,d,k){
+  const q=kindOf(k),C=CONFIG.status;if(!STATUS_KINDS.includes(q)||!(d.hp>0)||!statCan(d,q))return;
+  const n=dSlot==='me'?nm(d):`${B.kind==='wild'?'Wild':'Foe'} ${nm(d)}`;
+  if(q==='sleep'&&!(roll()<(mine(a)?C.sleepChance:C.foeSleepChance)))return say(`${n} fights off the sleep.`);
+  const r=B.stat[d.uid]=statRec(d)||{};
+  if(q==='burn'){r.burn={uid:a.uid,lvl:a.lvl};sfx('windup');await sayPop(`${n} is burned! It loses HP every turn.`,dSlot,'BURNED','#ffb347')}
+  else{const[x,y]=C.sleepTurns;r.sleep=x+Math.floor(roll()*(y-x+1));r.slept=true;sfx('ignore');await sayPop(`${n} falls asleep!`,dSlot,'ASLEEP','#b9c8ff')}
+}
+// Monster m is about to act: true = it sleeps through this turn. The turn after its last one it wakes and acts.
+async function sleepsOn(slot,m){
+  const r=statRec(m);if(!r||r.sleep===undefined)return false;const n=slot==='me'?nm(m):`${B.kind==='wild'?'Wild':'Foe'} ${nm(m)}`;
+  if(r.sleep>0){r.sleep--;await sayPop(`${n} is fast asleep.`,slot,'Zzz','#b9c8ff');return true}
+  delete r.sleep;await say(`${n} woke up!`);return false;
+}
+// The end of a turn: whoever is on the field and burning loses HP, the foe first. Not in a turn in which somebody fainted (as in Gen 1).
+async function burnTurn(fi,downs){
+  if(!statusOn())return;
+  for(const slot of['foe','me']){
+    if(!B||B.over||B.forced||B.fi!==fi||B.faintOrder.length!==downs)return;
+    const m=slot==='me'?me():foe(),r=statRec(m);if(!r||!r.burn||!(m.hp>0))continue;
+    const h0=isDragon(m)&&headsOn()?headsLeft(m):0;let n=Math.min(m.hp,burnTick(m));
+    const hold=slot==='me'&&n>=m.hp&&m.hp>1&&CONFIG.tiers.bondedHoldOn&&!!m.bonded&&!B.held.includes(m.uid);if(hold){n=m.hp-1;B.held.push(m.uid)}
+    if(B.disp[m.uid]==null)B.disp[m.uid]=m.hp;
+    if(slot==='foe')B.dealt.push({fi:B.fi,uid:r.burn.uid,lvl:r.burn.lvl,d:n}); // (captureCalc: the damage is the one's that lit it)
+    m.hp-=n;sfx('hitWeak');fx(slot+'-blob','hit',420);popText(slot,`−${n} HP`,'#ffb347');await tweenHp(slot,m);
+    await say(`${slot==='me'?nm(m):`${B.kind==='wild'?'Wild':'Foe'} ${nm(m)}`} is hurt by its burn.`);
+    if(hold){sfx('holdOn');await sayPop(`${nm(m)} holds on for you!`,slot,'HOLDS ON','#9be3a0')}
+    await headBreak(m,slot,h0);
+    if(!(m.hp>0))await(slot==='me'?playerFainted():foeFainted());
+  }
+}
 async function strike(aSlot,dSlot,a,d,k,label){
   const C=CONFIG.tiers;
   spendUse(a,k);
@@ -4900,6 +4984,7 @@ async function strike(aSlot,dSlot,a,d,k,label){
   await headBreak(d,dSlot,h0);
   await kindAfter(aSlot,dSlot,a,k,dh-d.hp);
   if(hold){popText(dSlot,'HOLDS ON','#9be3a0');buzz([20,40,20]);sfx('holdOn');fx(dSlot+'-card','holdon',600);await say(`${nm(d)} holds on for you!`)}
+  await statusAfter(dSlot,a,d,k);
   return r;
 }
 
@@ -4943,7 +5028,7 @@ function clearTurn(){if(SIM)return;try{localStorage.removeItem(TURN_KEY)}catch(e
 function commitTurn(){if(B)B.n++;TURN=null;if(save())clearTurn()}
 // Sets and object references become plain data. Display-only state (disp, gone, enter, menu, busy) is not saved.
 function packB(b){return{v:BATTLE_V,n:b.n,kind:b.kind,tr:b.trainer?b.trainer.id:null,foes:b.foes,fi:b.fi,ai:b.ai,log:b.log,
-  tracks:b.tracks.map(t=>({xp:[...t.xp],resp:[...t.resp]})),fought:[...b.fought],faintOrder:b.faintOrder,dealt:b.dealt,held:b.held,
+  tracks:b.tracks.map(t=>({xp:[...t.xp],resp:[...t.resp]})),fought:[...b.fought],faintOrder:b.faintOrder,dealt:b.dealt,held:b.held,stat:b.stat&&Object.keys(b.stat).length?b.stat:undefined, // stat: burns and sleeps (CONFIG.status)
   forced:!!b.forced,summary:b.summary,over:!!b.over,res:b.res||null,lost:b.lost||null,fit:b.fit>0?b.fit:undefined,fitAt:b.fitAt&&b.fitAt.length?b.fitAt:undefined,was:b.was||undefined,pt:b.pt,isNew:b.isNew||undefined, // pt: were the playtest fixes on as it began; isNew: a first catch;  fitAt: foes already healed; was: your team as the battle began (CONFIG.playtest) // fit: heals the foe trainer has left (CONFIG.foeItems)
   evo:b.evo||undefined,evoI:b.evo?(b.evoI||0):undefined, // the evolution scenes of this result and how many have been shown (see runEvo)
   suitE:b.suitE>0?b.suitE:undefined,suitLock:b.suitLock?true:undefined,reel:b.reel?true:undefined}} // reel: Mechdragon lost a head (CONFIG.mecha.heads) // the mecha suit (CONFIG.suit): charges used, used since the last turn // the evolution scenes of this result and how many have been shown (see runEvo)
@@ -4973,7 +5058,7 @@ function unpackB(d){
       if(L||!(f.hp>0)||(forced?m.hp>0||!S.party.some(x=>x.hp>0):!(m.hp>0)))return null;
     }
     const b={kind:d.kind,trainer:t,foes:d.foes,fi:d.fi,ai:Math.min(d.ai,S.party.length-1),n:d.n,log:d.log,tracks:d.tracks.map(x=>({xp:new Set(x.xp),resp:new Set(x.resp)})),
-      fought:new Set(d.fought),faintOrder:d.faintOrder,dealt:d.dealt,held:d.held||[],busy:false,over,forced,menu:null,summary:d.summary,disp:{},gone:{},enter:new Set(['foe','me'])};
+      fought:new Set(d.fought),faintOrder:d.faintOrder,dealt:d.dealt,held:d.held||[],stat:statFix(d.stat),busy:false,over,forced,menu:null,summary:d.summary,disp:{},gone:{},enter:new Set(['foe','me'])};
     if(over)b.res=d.res;if(L)b.lost=L;
     // Heals the foe trainer has left (CONFIG.foeItems). A battle saved before them has none; never more than the trainer starts with.
     b.fit=t&&Number.isInteger(d.fit)&&d.fit>0?Math.min(d.fit,foeItemCount(t)):0;
@@ -4990,6 +5075,9 @@ function unpackB(d){
     return b;
   }catch(e){return null}
 }
+// The burns and sleeps of a saved battle: whatever cannot be read is dropped, never the battle. None in a battle saved before CONFIG.status.
+function statFix(o){const out={};if(!statusOn()||!isPlain(o))return out;for(const u in o){const r=o[u],q={};if(!isPlain(r))continue;
+  if(isPlain(r.burn)&&typeof r.burn.uid==='string'&&Number.isFinite(r.burn.lvl))q.burn={uid:r.burn.uid,lvl:r.burn.lvl};if(Number.isInteger(r.sleep)&&r.sleep>=0&&r.sleep<=9)q.sleep=r.sleep;if(r.slept===true)q.slept=true;if(Object.keys(q).length)out[u]=q}return out}
 // Is (k,arg) an action the battle screen could offer right now? A switch to another monster that can fight; and, unless
 // a switch is owed (B.forced): a move the active monster knows (one of its four, or its usable trust move) and has a use left for, an item
 // you hold that can be used on that party monster ("<item id>:<party index>"), or Rune / Run
@@ -5585,6 +5673,9 @@ function movesSwap(l){(Array.isArray(l)?l:[]).forEach(m=>{if(!monOk(m))return;co
   if(old)m.moves=movesOf(m,m.lvl)})}
 function movesCatchUp(l){(Array.isArray(l)?l:[]).forEach(m=>{if(!monOk(m))return;const n=movesOf(m,m.lvl);if(n.some(k=>!m.moves.includes(k)&&SP[m.sp].ls.some(e=>e[1]===k&&(e[0]>=20||e[0]>=13&&!!MOVES[k].k))))m.moves=n})} // (only for the moves added Dec 22: a repaired monster below them keeps what was saved)
 if(S.party){if(!RESUME_TURN){movesSwap(S.party);movesCatchUp(S.party)}if(boxOn()){movesSwap(S.box);movesCatchUp(S.box)}}
+// Burn and sleep (Dec 26): a saved monster that knows its line's new move and more than four in all is offered the choice of its four after its next battle, whether the
+// new one is among them (it pushed one out: movesCatchUp) or not. Once: S.statV.
+if(S.party&&statusOn()&&S.statV===undefined){if(pickOn())S.party.forEach(m=>{if(monOk(m)){const n=movesKnown(m.sp,m.lvl);if(n.length>4&&n.some(k=>STATUS_KINDS.includes(MOVES[k].k)))m.newMv=true}});S.statV=1}
 // A save from before the rig had to be earned (finish list 13): whoever already had the button keeps it. S.rigV marks every save since.
 if(S.party&&S.rigV===undefined&&CONFIG.suit&&CONFIG.suit.on){if(gemCount()>=CONFIG.suit.afterGem)S.suitGot=true;S.rigV=1}
 ASIDE_OWED=!!S.party&&asideInfo().n>0; // CONTENT safety: monsters are set aside; the player is told once, in the world (asideTell)
@@ -5694,7 +5785,7 @@ function startBattle(kind,t,foes){
     if(kind==='trainer'&&t.forced&&!(S.beaten&&S.beaten[t.id])){W.declined=null;S.world=wakeSpot()}
     else if(S.screen==='pre')W.declined=S.preEnt||null;
     S.screen='world';save();render();talk(DOWN_LINE);return}
-  B={kind,trainer:t,foes,fi:0,ai:lead,log:[],tracks:foes.map(()=>({xp:new Set(),resp:new Set()})),fought:new Set(),faintOrder:[],dealt:[],held:[],busy:false,over:false,forced:false,menu:null,summary:[],disp:{},gone:{},enter:new Set(['foe','me']),n:0,fit:kind==='trainer'?foeItemCount(t):0}; // n: turns resolved so far; fit: heals the trainer has left (CONFIG.foeItems)
+  B={kind,trainer:t,foes,fi:0,ai:lead,log:[],tracks:foes.map(()=>({xp:new Set(),resp:new Set()})),fought:new Set(),faintOrder:[],dealt:[],held:[],stat:{},busy:false,over:false,forced:false,menu:null,summary:[],disp:{},gone:{},enter:new Set(['foe','me']),n:0,fit:kind==='trainer'?foeItemCount(t):0}; // n: turns resolved so far; fit: heals the trainer has left (CONFIG.foeItems)
   B.tracks[0].xp.add(me().uid);B.fought.add(me().uid);
   B.pt=ptOn();if(B.pt){B.was={};S.party.forEach(m=>{B.was[m.uid]=[m.lvl,m.xp,m.respect]})}
   foes.slice(0,1).forEach(f=>dexSee(f.sp));
@@ -5708,6 +5799,8 @@ function startBattle(kind,t,foes){
 // (playtest) why this one: a trusted monster that made a last stand is not told it had "the least respect".
 const leftWhy=(L,n)=>ptOn()&&L.poolSize===1&&L.fought>1&&L.respect>=CONFIG.midCap?`${n} stood by you to the end. It was the only one not Bonded.`:`${n} had the least respect for you.`;
 async function say(t){B.log.push(t);render();await wait(CONFIG.textDelay)}
+// A line with a word over a monster: the word goes on after the line has redrawn the screen, or it would be wiped at once.
+function sayPop(t,slot,txt,col){const s=say(t);popText(slot,txt,col);return s}
 
 // A foe never picks a limited move it has no uses left for (CONFIG.uses). Every species knows an unlimited small move,
 // so the list is never empty (if a future species had none, it would use its moves regardless rather than freeze).
@@ -5726,7 +5819,7 @@ function nextFoe(){
 }
 function pickFoeMove(f,t){
   const left=f.moves.filter(k=>usesLeft(f,k)>0);
-  const o=(left.length?left:f.moves).map(k=>{const mv=MOVES[k];return{k,v:mv.p*kindMul(f,t,k)*eff(mv.t,SP[t.sp].t)*(mv.t===SP[f.sp].t?1.5:1)}});
+  const o=(left.length?left:f.moves).map(k=>{const mv=MOVES[k];return{k,v:mv.p*kindWorth(f,t,k)*eff(mv.t,SP[t.sp].t)*(mv.t===SP[f.sp].t?1.5:1)}});
   if(foeAIon()&&CONFIG.foeAI.alwaysBest)return o.reduce((a,x)=>x.v>a.v?x:a).k; // (smarter trainers: no dice)
   if(B.kind==='wild'&&roll()<.5)return o[ri(0,o.length-1)].k;
   o.sort((a,b)=>b.v-a.v);
@@ -5735,6 +5828,7 @@ function pickFoeMove(f,t){
 
 async function playerMove(k){
   const m=me(),f=foe();if(m.hp<=0||f.hp<=0)return;
+  if(await sleepsOn('me',m))return;
   const cap=obeyCap();
   if(m.lvl>cap&&!m.bonded&&m.respect<CONFIG.midCap&&roll()<CONFIG.disobeyChance){sfx('ignore');fx('me-blob','look',1200);await say(`${nm(m)} ignores you. It doesn't respect you at Lv ${m.lvl} (cap ${cap}).`);await wait(500);return}
   B.tracks[B.fi].resp.add(m.uid);
@@ -5753,10 +5847,11 @@ async function enemyAct(fk){ // fk: the move it had already picked this turn ({u
     sfx('item');
     await say(`${who[0].toUpperCase()+who.slice(1)} used a ${ITEMS[CONFIG.foeItems.item].n}.`);
     if(B.disp[f.uid]==null)B.disp[f.uid]=f.hp;
-    f.hp+=g;sfx('heal');await tweenHp('foe',f);
-    await say(`Foe ${nm(f)} recovered ${g} HP.`);
+    const was=statCure(f);f.hp+=g;sfx('heal');await tweenHp('foe',f);
+    await say(`Foe ${nm(f)} recovered ${g} HP.${was==='sleep'?' It is awake.':was?' Its burn is out.':''}`);
     return;
   }
+  if(await sleepsOn('foe',f))return;
   await strike('foe','me',f,m,fk&&fk.uid===f.uid?fk.k:pickFoeMove(f,m),`${B.kind==='wild'?'Wild':'Foe'} ${nm(f)}`);
   if(m.hp<=0)await playerFainted();
 }
@@ -5790,7 +5885,7 @@ function gainXp(m,g,note){
   m.xp+=g;B.summary.push(`${dn(m)} +${g} XP${note&&ptOn()?` (${note})`:''}`);
   while(m.lvl<50&&m.xp>=Math.pow(m.lvl+1,3)){
     const old=st(m).hp;m.lvl++;
-    if(lvlHeal())m.hp=st(m).hp;else m.hp+=st(m).hp-old;
+    if(lvlHeal()){m.hp=st(m).hp;statCure(m)}else m.hp+=st(m).hp-old;
     B.summary.push(`▲ ${dn(m)} grew to Lv ${m.lvl}${lvlHeal()?' and is back to full HP.':''}`); // PLACEHOLDER wording
     const nmv=movesOf(m,m.lvl),had=movesKnown(m.sp,m.lvl-1);
     if(pickOn()&&Array.isArray(m.pick))movesKnown(m.sp,m.lvl).filter(k=>!had.includes(k)&&!nmv.includes(k)).forEach(k=>B.summary.push(`${dn(m)} learned ${MOVES[k].n}! It keeps the four you chose.`));
@@ -6115,7 +6210,7 @@ async function suitAct(arg){
     const mx=st(m).hp,g=Math.min(mx-m.hp,Math.max(1,Math.round(mx*C.fix)));
     sfx('item');await say(SUIT_T.fixSay.replace('{who}',nm(m)));
     if(B.disp[m.uid]==null)B.disp[m.uid]=m.hp;
-    m.hp+=g;sfx('heal');await tweenHp('me',m);
+    m.hp+=g;statCure(m);sfx('heal');await tweenHp('me',m);
     await say(`${nm(m)} recovered ${g} HP.`);
   }
 }
@@ -6131,6 +6226,7 @@ async function act(k,arg,dice){
   }
   if(!actOk(k,arg))return; // not something the screen offers (a move it does not know, a move with no uses left, a trust move it may not use, an item you do not hold or that would do nothing, anything but a switch while one is owed)
   B.busy=true;B.menu=null;B.suitLock=false;if(!dice){B.note=null;sfx('menuOk')}
+  const fi0=B.fi,down0=B.faintOrder.length;
   const turn=TURN={b:B,n:B.n,k,arg:arg==null?null:arg,dice:dice?dice.slice():[],i:0};writeTurn();
   render();
   try{
@@ -6139,7 +6235,7 @@ async function act(k,arg,dice){
       if(!forced){sfx('recall');await say(`${nm(me())}, come back!`);const el=$('me-blob');if(el)el.classList.add('gone');await wait(350)}
       B.ai=arg;B.forced=false;B.tracks[B.fi].xp.add(me().uid);B.fought.add(me().uid);B.enter.add('me');sfx('sendOut');
       await say(`Go, ${nm(me())}!`);
-      if(!forced)await enemyAct();
+      if(!forced){await enemyAct();await burnTurn(fi0,down0)}
     } else if(k==='run'){
       const m=me(),pr=m.respect;if(!m.bonded)m.respect=Math.max(0,m.respect-CONFIG.fleePenalty);
       const cost=Math.round((pr-m.respect)*10)/10; // display only: the penalty was applied just above
@@ -6165,23 +6261,24 @@ async function act(k,arg,dice){
           B.summary.push(`Caught ${nm(f)} (Lv ${f.lvl})! ${ptOn()?'':runeText(cc)+' '}It starts at ${cc.respect} respect. It doesn't trust you yet.`);
           if(full){const line=`${nm(f)} was sent to storage.`;B.summary.push(`Your party is full. ${line}`);await say(line)} // PLACEHOLDER wording. No dice.
           await endBattle('caught')}
-        else{B.enter.add('foe');sfx('runeFree');await say(`${nm(f)} broke free!`);await enemyAct()}
+        else{B.enter.add('foe');sfx('runeFree');await say(`${nm(f)} broke free!`);await enemyAct();await burnTurn(fi0,down0)}
       }
     } else if(k==='item'){
       // An item costs the turn: its effect, then the foe acts. On the monster in the fight or one on the bench. No dice of its own.
       const a=itemArg(arg),t=S.party[a.pi],active=t===me();
       sfx('item');await say(`You used ${ITEMS[a.id].n} on ${nm(t)}.`);
       if(active&&B.disp[t.uid]==null)B.disp[t.uid]=t.hp;
-      const line=itemApply(a.id,t);if(ITEMS[a.id].heal)sfx('heal');
+      const line=itemApply(a.id,t),cured=ITEMS[a.id].heal?statCure(t):null;if(ITEMS[a.id].heal)sfx('heal');
       if(active)await tweenHp('me',t);
-      await say(line);
-      await enemyAct();
+      await say(cured?`${line} ${cured==='burn'?'The burn is out.':'It is awake.'}`:line);
+      await enemyAct();await burnTurn(fi0,down0);
     } else if(k==='move'){
       const ps=st(me()).spd,es=st(foe()).spd;
       // Moves that go first (CONFIG.moveKinds): a foe that knows one picks its move now; two of them, or none: the speeds decide, as always.
       const f0=foe(),fk=f0.moves.some(x=>kindOf(x)==='quick')&&!foeWillHeal()?{uid:f0.uid,k:pickFoeMove(f0,me())}:null,q=(kindOf(arg)==='quick'?1:0)-(fk&&kindOf(fk.k)==='quick'?1:0);
       if(q>0||q===0&&(ps>es||(ps===es&&roll()<.5))){const fi=B.fi;await playerMove(arg);if(!B.over&&!B.forced&&!(ptOn()&&B.fi!==fi))await enemyAct(fk)} // (playtest: a foe sent in after a knock-out does not also attack that turn)
       else{await enemyAct(fk);if(!B.over&&!B.forced)await playerMove(arg)}
+      await burnTurn(fi0,down0);
     }
   } finally { if(!B.over){B.busy=false;if(TURN===turn)commitTurn();render()} }
 }
@@ -6210,7 +6307,7 @@ async function act(k,arg,dice){
 function simPolicy(){
   if(B.forced)return['switch',S.party.findIndex((m,i)=>i!==B.ai&&m.hp>0)];
   const m=me(),f=foe(),ks=m.moves.concat(trustOf(m)||[]).filter(k=>canUse(m,k));
-  const v=k=>MOVES[k].p*kindMul(m,f,k)*eff(MOVES[k].t,SP[f.sp].t)*(MOVES[k].t===SP[m.sp].t?1.5:1);
+  const v=k=>MOVES[k].p*kindWorth(m,f,k)*eff(MOVES[k].t,SP[f.sp].t)*(MOVES[k].t===SP[m.sp].t?1.5:1);
   return ks.length?['move',ks.reduce((a,k)=>v(k)>v(a)?k:a)]:null;
 }
 // The sims' random numbers: a seeded generator to put in Math.random's place (same seed, same numbers). No seed = 1.
@@ -9458,6 +9555,7 @@ let RZ=0;window.addEventListener('resize',()=>{rotateCheck();clearTimeout(RZ);RZ
 const pct=(a,b)=>Math.max(0,Math.min(100,a/b*100));
 function hpCol(p){return p>50?'var(--good)':p>20?'var(--warn)':'var(--bad)'}
 const dn1=m=>ptOn()&&mine(m)?dn(m):nm(m); // the numbered name ("Groveloth 2") on the party's own cards
+const STAT_T={burn:'Burned',sleep:'Asleep'};
 function monCard(m,o={}){
   // o.slot ('foe'|'me') marks a live battle card: elements get ids so animations can drive them.
   const sl=o.slot,id=x=>sl?` id="${sl}-${x}"`:'';
@@ -9467,13 +9565,14 @@ function monCard(m,o={}){
   // "Ready to evolve" (evoOwed), your monsters only: a tag beside the name; on a live battle card it is in the XP row instead, so the card is no taller.
   const ready=mine(m)&&evoOwed(m);
   const tags=(m.starter?'<span class="tag starter">Starter</span>':'')+(m.bonded?'<span class="tag bonded">★ Bonded</span>':'')+(o.risk?'<span class="tag risk">At risk</span>':'')+(ready&&!sl?`<span class="tag evo">${EVO_READY}</span>`:'')+(o.tags||''); // o.tags: the summary page's own (Fainted, May ignore you)
+  const sx=sl&&m.hp>0?statOf(m):null; // (CONFIG.status) named in the HP row, drawn over the monster
   const resp=o.hideResp?'':`<div class="lbl"><span>Respect</span><span${id('resptxt')}>${m.bonded?'Bonded':Math.round(m.respect)+' / 100'}</span></div><div class="bar resp"><i${id('respbar')} style="width:${m.respect}%;background:${m.bonded?'var(--good)':'#c9a14a'}"></i>${o.ticks?sumBarMarks(m):''}</div>`;
   const card=`<div class="card"${id('card')}><div class="mon">${monBlob(m.sp,{cls:bc,attr:id('blob')})}<div class="grow">
   <div><b>${sl&&!ptOn()?nm(m):dn1(m)}</b>${!sl&&nickOf(m)?` <span class="small">${SP[m.sp].n}</span>`:''} <span class="small"${id('lv')}>Lv ${m.lvl}</span> <span class="type ${SP[m.sp].t}">${SP[m.sp].t}</span>${tags}</div>
-  <div class="lbl"><span>HP</span><span${id('hptxt')}>${hpv} / ${s.hp}</span></div><div class="bar"><i${id('hpbar')} style="width:${hp}%;background:${hpCol(hp)}"></i></div>
+  <div class="lbl"><span>HP${sx?` <span class="stchip ${sx}">${STAT_T[sx]}</span>`:''}</span><span${id('hptxt')}>${hpv} / ${s.hp}</span></div><div class="bar"><i${id('hpbar')} style="width:${hp}%;background:${hpCol(hp)}"></i></div>
   ${o.hideXp?'':`<div class="lbl"><span>XP${ready&&sl?` · <span class="evoready">${EVO_READY}</span>`:''}</span><span${id('xptxt')}>${top?'Top level':`${m.xp-lo} / ${hi-lo}`}</span></div><div class="bar"><i${id('xpbar')} style="width:${xp}%;background:#5aa5e6"></i></div>`}
   ${resp}${o.extra||''}</div></div></div>`;
-  return sl?`<div class="slot" id="slot-${sl}">${card}</div>`:card;
+  return sl?`<div class="slot" id="slot-${sl}">${card}${sx?`<div class="stfx ${sx}" aria-hidden="true">${'<i></i>'.repeat(sx==='burn'?7:3)}</div>`:''}</div>`:card;
 }
 const nm0=m=>nm(m);
 // The stakes panel before a trainer battle. Says only what is true for this party; Bonded monsters are named as staying.
@@ -10122,7 +10221,7 @@ function render(){
     ${B.note?`<div class="runeline" id="b-note">${B.note}</div>`:''}<div class="log">${B.log.slice(-5).map(l=>`<div>${l}</div>`).join('')}</div>`;
     const dis=B.busy?'disabled':'',suitBtn=B.kind==='trainer'&&suitHave(); // (CONFIG.suit)
     // Who can come in: a two-column panel (#b-switch) that takes the place of the move buttons.
-    const swList=()=>S.party.map((x,i)=>i!==B.ai&&x.hp>0?`<button ${dis} onclick="act('switch',${i})"><span class="onnm">${monIcon(x.sp)}<b>${dn1(x)}</b> <span class="small">Lv ${x.lvl}</span></span><span class="type ${SP[x.sp].t}">${SP[x.sp].t}</span> <span class="small">HP ${x.hp}/${st(x).hp} · ${x.bonded?'★ Bonded':'respect '+Math.round(x.respect)}${ptOn()&&lossVictim(S.party.filter(y=>y===x||B.fought.has(y.uid)),B.trainer,B.faintOrder)===x?' · <span class="acc low">leaves if you lose</span>':''}</span></button>`:'').join('');
+    const swList=()=>S.party.map((x,i)=>i!==B.ai&&x.hp>0?`<button ${dis} onclick="act('switch',${i})"><span class="onnm">${monIcon(x.sp)}<b>${dn1(x)}</b> <span class="small">Lv ${x.lvl}</span></span><span class="type ${SP[x.sp].t}">${SP[x.sp].t}</span> <span class="small">HP ${x.hp}/${st(x).hp} · ${statOf(x)?STAT_T[statOf(x)]+' · ':''}${x.bonded?'★ Bonded':'respect '+Math.round(x.respect)}${ptOn()&&lossVictim(S.party.filter(y=>y===x||B.fought.has(y.uid)),B.trainer,B.faintOrder)===x?' · <span class="acc low">leaves if you lose</span>':''}</span></button>`:'').join('');
     if(B.forced){
       h+=`<h2>${nm(m)} is down. Send out:</h2><div class="grid" id="b-switch">${swList()}</div>`;
     } else if(moneyOn()&&B.menu==='items'){
@@ -10131,7 +10230,7 @@ function render(){
       h+=`<h2>${ITEM_T.items}</h2><div class="grid" id="b-items">${held.map(id=>`<button ${dis} data-id="${id}" onclick="act('menu','item:${id}')"><b>${ITEMS[id].n}</b> <span class="small">×${bagCount(id)}</span><br><span class="small">${itemText(id)}</span></button>`).join('')||`<div class="small" id="b-noitems">${ITEM_T.empty}</div>`}<button class="wide" id="b-cancel" ${dis} onclick="act('menu','items')">Cancel</button></div>`;
     } else if(moneyOn()&&typeof B.menu==='string'&&B.menu.startsWith('item:')&&bagCount(B.menu.slice(5))>0){
       const id=B.menu.slice(5);
-      h+=`<h2>Use ${ITEMS[id].n} on:</h2><div class="grid" id="b-item-on">${S.party.map((x,i)=>{const why=itemWhy(id,x);return `<button ${why?'disabled class="off"':dis} data-pi="${i}" ${why?'':`onclick="act('item','${id}:${i}')"`}><span class="onnm">${monIcon(x.sp)}<b>${dn1(x)}</b> <span class="small">Lv ${x.lvl}</span></span><span class="small">${why||`HP ${x.hp}/${st(x).hp}`}</span></button>`}).join('')}<button class="wide" id="b-cancel" ${dis} onclick="act('menu','items')">Cancel</button></div>`;
+      h+=`<h2>Use ${ITEMS[id].n} on:</h2><div class="grid" id="b-item-on">${S.party.map((x,i)=>{const why=itemWhy(id,x);return `<button ${why?'disabled class="off"':dis} data-pi="${i}" ${why?'':`onclick="act('item','${id}:${i}')"`}><span class="onnm">${monIcon(x.sp)}<b>${dn1(x)}</b> <span class="small">Lv ${x.lvl}</span></span><span class="small">${why||`HP ${x.hp}/${st(x).hp}${statOf(x)?' · '+STAT_T[statOf(x)]:''}`}</span></button>`}).join('')}<button class="wide" id="b-cancel" ${dis} onclick="act('menu','items')">Cancel</button></div>`;
     } else if(B.menu==='suit'&&suitBtn){
       const sb=(k,txt,p)=>{const why=suitWhy(k);return `<button data-suit="${k}" ${why?'disabled class="off"':dis} ${why?'':`onclick="act('suit','${k}')"`}><b>${SUIT_T[k]}</b><br><span class="small">${why||txt.replace('{p}',Math.round(p*100))}</span></button>`};
       h+=`<h2>${SUIT_T.head} · ${SUIT_T.left.replace('{n}',suitLeft())}${ptOn()?' · free move':''}</h2><div class="grid" id="b-suitmenu">${sb('blast',SUIT_T.blastTxt,CONFIG.suit.blast)}${sb('fix',SUIT_T.fixTxt,CONFIG.suit.fix)}<button class="wide" id="b-cancel" ${dis} onclick="act('menu','suit')">Cancel</button></div>`;
