@@ -377,6 +377,7 @@ img.micon.px{image-rendering:pixelated}
 .evstats .k{text-align:left;color:var(--dim)}.evstats .a{text-align:right;color:var(--dim)}.evstats .ar{color:var(--dim)}.evstats .z{text-align:left;font-weight:800;color:#9be3a0}
 /* "Ready to evolve": a monster at or past its evolve level that has not evolved yet (it does after the next battle won) */
 .tag.evo{background:#1f3340;color:#bfe3f5}
+.tag.chance{background:#24402f;color:#a9ecc0}
 .evoready{color:#7fd1ff}
 /* Battle on a short phone (375x667): tighter, so the fifth (trust) button still fits without scrolling the page */
 @media (max-height:700px){
@@ -817,6 +818,10 @@ const CONFIG={
   obeyCapPerGem:5,      // PLACEHOLDER, not decided by Justin (WORLD.md "Level curve"): the cap is Lv 14 + 5 per gem, so it tracks the
                         // leaders' top levels (19, 25, 30 ... 50) and ends at 54 with all eight gems. It was 8 (78 at eight gems).
   disobeyChance:0.4,
+  // Second chance (Justin, Dec 27, from his playthrough: "one loss, he left ... you're probably beyond 1 loss"). A monster that has fought in
+  // `wins` battles you won stays after a loss that would have cost it; that uses the chance up, and `wins` more won battles earn it again.
+  // The numbers and the counting are a CLAUDE CALL. on:false = the old rule: one loss and it leaves.
+  secondChance:{on:true,wins:3},
   lastMonsterProtected:true, // prototype safety: your last monster never leaves
   // Wild monster level: (your highest level - wildBelowTop), kept inside the route's band, then a random
   // wildSpread[0]..wildSpread[1] added, kept inside the band again. So off the band's edges a wild monster is 0 to 3
@@ -3682,7 +3687,7 @@ function warDo(f){if(!warOk()||warGuarded())return false;const r=f();if(r!==fals
 const warLead=i=>warDo(()=>{if(i<=0||i>=S.party.length)return false;const m=S.party.splice(i,1)[0];S.party.unshift(m)});
 const warRestOk=m=>boxOn()&&!!m&&S.party.length>1&&!(CONFIG.storage.keepStarter&&m.starter&&m.hp>0); // (the starter stays in the six while it can stand, as with storage; once down it may rest, so it never takes a slot)
 const warBench=i=>warDo(()=>{const m=S.party[i];if(!warRestOk(m))return false;reseat(m,()=>{S.party.splice(i,1);boxAdd(m,0)})});
-const warJoin=bi=>warDo(()=>{const m=boxed()[bi];if(!m||S.party.length>=CONFIG.partyMax)return false;reseat(m,()=>{S.box.splice(bi,1);S.party.push(m)})});
+const warJoin=bi=>warDo(()=>{const m=boxed()[bi];if(!m||S.party.length>=CONFIG.partyMax)return false;reseat(m,()=>{S.box.splice(bi,1);S.party.push(chanceGive(m))})});
 function warFight(){if(!warOk()||warGuarded()||WAR_ASK)return false;const t=WAR_FOES[S.war.wave];if(!t||!S.party.some(m=>m.hp>0))return false;
   WAR_AT=performance.now();startBattle('trainer',t,teamMet(t).map(([sp,l])=>foeMon(sp,l)));return true}
 function warOutAsk(on){if(!warOk()||warGuarded())return;WAR_ASK=on?performance.now():0;WAR_AT=performance.now();render()}
@@ -4426,7 +4431,7 @@ function movesOf(m,l){
 const pickable=m=>pickOn()&&!B&&monOk(m)&&S.party.includes(m)&&movesKnown(m.sp,m.lvl).length>4;
 function movesFor(sp,l){const k=[];SP[sp].ls.forEach(([lv,mv])=>{if(lv<=l&&!k.includes(mv))k.push(mv)});return k.slice(-4)}
 // A new game's starter. preview: the cards on the pick screen (same monster, no "Starter" tag).
-function mkStarter(sp,preview){const b=!!CONFIG.starterBonded,m=mkMon(sp,CONFIG.starterLevel,b?CONFIG.bondAt:CONFIG.starterRespect);m.bonded=b;if(!preview)m.starter=true;return m}
+function mkStarter(sp,preview){const b=!!CONFIG.starterBonded,m=mkMon(sp,CONFIG.starterLevel,b?CONFIG.bondAt:CONFIG.starterRespect);m.bonded=b;if(!preview)m.starter=true;if(!b&&!preview)m.wins=0;return m}
 // A foe (CONFIG.foeLearn): it knows a move from its line's list `from` levels up (Lv 15 on) only `lag` levels later than yours would.
 function foeMon(sp,l){const m=mkMon(sp,l,0),F=CONFIG.foeLearn;if(F&&F.on){const k=[];SP[sp].ls.forEach(([lv,mv])=>{if(lv+(lv>=F.from?F.lag:0)<=l&&!k.includes(mv))k.push(mv)});m.moves=k.slice(-4)}return m}
 function mkMon(sp,lvl,respect){const m={uid:nid(),sp,lvl,xp:Math.pow(lvl,3),respect:respect||0,bonded:false,moves:movesFor(sp,lvl),hp:0};m.hp=st(m).hp;return m}
@@ -4471,9 +4476,9 @@ function swapWhy(pi,bi){
 // The three moves. Each returns true if it was done (and saved); false changes nothing. Never during a battle or a scripted sequence.
 const storeOk=()=>boxOn()&&!SIM&&!B&&!!S&&!!S.party&&S.screen==='world'&&!W.seq&&!W.warping;
 function storeBox(pi){if(!storeOk()||boxWhy(pi)!==null)return false;const m=S.party[pi];reseat(m,()=>{S.party.splice(pi,1);boxAdd(m)});save();return true}
-function storeJoin(bi){const m=boxed()[bi];if(!storeOk()||!m||S.party.length>=CONFIG.partyMax)return false;reseat(m,()=>{S.box.splice(bi,1);S.party.push(m)});save();return true}
+function storeJoin(bi){const m=boxed()[bi];if(!storeOk()||!m||S.party.length>=CONFIG.partyMax)return false;reseat(m,()=>{S.box.splice(bi,1);S.party.push(chanceGive(m))});save();return true}
 // The stored monster takes the outgoing one's place in the party, and the outgoing one its place in storage.
-function storeSwap(pi,bi){if(!storeOk()||swapWhy(pi,bi)!==null)return false;const m=S.party[pi],b=S.box[bi];reseat(m,()=>reseat(b,()=>{S.party[pi]=b;S.box[bi]=m}));save();return true}
+function storeSwap(pi,bi){if(!storeOk()||swapWhy(pi,bi)!==null)return false;const m=S.party[pi],b=S.box[bi];reseat(m,()=>reseat(b,()=>{S.party[pi]=chanceGive(b);S.box[bi]=m}));save();return true}
 // ----- Money, items and shops (CONFIG.money; Dec 5). All PLACEHOLDER names, numbers and wording -----
 // ITEMS: the goods, as data. heal: restores up to that much HP. uses: refills every limited move (CONFIG.uses). price: in a shop.
 // A new kind of good is a new field here plus its lines in itemWhy / itemApply / itemText; a new item of a kind that exists is one row.
@@ -5193,6 +5198,8 @@ const SHELL_T={
   sumEasyUnder:'An easy win (a lower-level foe) gives up to +{easy}, and never past {mid}.',
   sumEasyOver:'Easy wins (against lower-level foes) no longer raise its respect.',
   sumCanLeave:'Not Bonded: if you lose a battle, it leaves if it fought and had the lowest respect of those that fought.',
+  sumForgive:'It will forgive one lost battle. After that it needs {n} more wins with you before it forgives another.',
+  sumEarn:'Win {n} more battles with it and it will forgive one lost battle.',sumEarn1:'Win 1 more battle with it and it will forgive one lost battle.',
   sumLastSafe:'It is your only monster, so it stays even if you lose.',
   sumStored:'In storage: it takes no part in battles and cannot leave.',
   sumRisk:'If you lose a battle, the monster with the lowest respect of those that fought in it leaves (on a tie, the lower level). Of your monsters able to fight now, that is this one. It stays if it does not fight.',
@@ -5660,6 +5667,10 @@ if(boxOn()&&S.party){
   S.box=(Array.isArray(S.box)?S.box:S.box==null?[]:[S.box]).filter(m=>{if(!monFix(m)){bad.push(m);return false}return !seen.has(m.uid)&&!!seen.add(m.uid)});
   if(bad.length)S.boxBad=bad;
 }
+// Second chance: every monster saved before the count existed (no `wins`) starts with its chance ready.
+// One in storage gets it when it joins the party (chanceGive), so a stored monster is never touched while it is stored.
+function chanceGive(m){if(chanceOn()&&monOk(m)&&!Number.isInteger(m.wins))m.wins=CONFIG.secondChance.wins;return m}
+if(Array.isArray(S.party))S.party.forEach(chanceGive);
 // CLAUDE CALL (finish list 1, Dec 22): moves are only refreshed at a level-up, so a monster saved before its line had a move (a Lv 50 one above
 // all) would never get it. On load every owned monster is brought up to movesFor(its species, its level); `used` counts stay. A turn that is
 // about to be played again (RESUME_TURN) keeps the party exactly as it was saved: the next load does it.
@@ -5703,6 +5714,13 @@ function lossVictim(pool,trainer,faintOrder){
   const fo=u=>{const i=(faintOrder||[]).indexOf(u);return i<0?999:i};
   return p.slice().sort((a,b)=>a.respect-b.respect||a.lvl-b.lvl||fo(a.uid)-fo(b.uid))[0];
 }
+// Second chance (CONFIG.secondChance). m.wins: won battles it fought in since it joined, or since it last used its chance.
+// A saved monster from before the count is given a full one on load, so nobody already in a team is one loss from leaving.
+function chanceOn(){return !!(CONFIG.secondChance&&CONFIG.secondChance.on)} // (a declaration: the load step above this line calls it)
+const winsOf=m=>Number.isInteger(m.wins)&&m.wins>0?m.wins:0;
+const chanceNeed=m=>Math.max(0,CONFIG.secondChance.wins-winsOf(m)); // wins still needed
+const forgives=m=>chanceOn()&&!!m&&!m.bonded&&chanceNeed(m)===0; // true: a loss that picks it does not take it
+const winsTxt=n=>`${n} more ${n===1?'battle':'battles'}`;
 function ableVictim(){return lossVictim(S.party.filter(m=>m.hp>0),null,null)} // outside a battle: of those able to fight now
 function riskMon(pool){const p=pool.filter(m=>!m.bonded);if(!p.length)return null;return p.slice().sort((a,b)=>a.respect-b.respect||a.lvl-b.lvl)[0]}
 function go(s){S.screen=s;save();render()}
@@ -5755,7 +5773,7 @@ function preHeal(){if(S.screen!=='pre'||B)return;const id=preTonic();if(!id||pre
 const preHealHtml=()=>{const id=preTonic(),m=S.party.find(m=>m.hp>0);return id?`<button id="pre-heal" onclick="preHeal()">${ITEMS[id].n} for ${dn(m)} <span class="small">+${ITEMS[id].heal} HP · ${bagCount(id)} left</span></button>`:''};
 function preLeadHtml(risk){
   if(S.party.length<2)return '';const li=S.party.findIndex(m=>m.hp>0);
-  return `<h2>Who goes first?</h2><div class="grid" id="pre-lead">${S.party.map((m,i)=>`<button class="${i===li?'on':''}" ${m.hp>0?`onclick="preLead(${i})"`:'disabled'} data-pi="${i}"><span class="onnm">${monIcon(m.sp)}<b>${dn(m)}</b></span><span class="type ${SP[m.sp].t}">${SP[m.sp].t}</span> <span class="small">Lv ${m.lvl} · ${m.hp>0?`HP ${m.hp}/${st(m).hp}`:'Down'}${m===risk?' · <span class="acc low">at risk</span>':''}</span></button>`).join('')}</div>`;
+  return `<h2>Who goes first?</h2><div class="grid" id="pre-lead">${S.party.map((m,i)=>`<button class="${i===li?'on':''}" ${m.hp>0?`onclick="preLead(${i})"`:'disabled'} data-pi="${i}"><span class="onnm">${monIcon(m.sp)}<b>${dn(m)}</b></span><span class="type ${SP[m.sp].t}">${SP[m.sp].t}</span> <span class="small">Lv ${m.lvl} · ${m.hp>0?`HP ${m.hp}/${st(m).hp}`:'Down'}${m===risk&&!forgives(m)?' · <span class="acc low">at risk</span>':''}</span></button>`).join('')}</div>`;
 }
 function preBack(){W.declined=S.preEnt||null;go('world')}
 const DOWN_LINE='Your whole team is down. Rest first.'; // (it used to name the lab; you may now be put beside a Healer)
@@ -5889,7 +5907,10 @@ function gainXp(m,g,note){
     B.summary.push(`▲ ${dn(m)} grew to Lv ${m.lvl}${lvlHeal()?' and is back to full HP.':''}`); // PLACEHOLDER wording
     const nmv=movesOf(m,m.lvl),had=movesKnown(m.sp,m.lvl-1);
     if(pickOn()&&Array.isArray(m.pick))movesKnown(m.sp,m.lvl).filter(k=>!had.includes(k)&&!nmv.includes(k)).forEach(k=>B.summary.push(`${dn(m)} learned ${MOVES[k].n}! It keeps the four you chose.`));
-    nmv.forEach(k=>{if(!m.moves.includes(k))B.summary.push(`${dn(m)} learned ${MOVES[k].n}!`)});m.moves=nmv;
+    // CLAUDE CALL (presentation only): say which move was pushed out when all four slots were full.
+    const gone=m.moves.filter(k=>!nmv.includes(k)&&own(MOVES,k)),fresh=nmv.filter(k=>!m.moves.includes(k));
+    const lag=Math.max(0,fresh.length-gone.length); // the first `lag` new moves filled empty slots; the rest pushed one out each
+    fresh.forEach((k,i)=>{const o=gone[i-lag];B.summary.push(`${dn(m)} learned ${MOVES[k].n}${o?` in place of ${MOVES[o].n}`:''}!`)});m.moves=nmv;
     if(pickOn()&&S.party.includes(m)&&movesKnown(m.sp,m.lvl).length>Math.max(4,had.length))m.newMv=true; // the result screen offers the choice
   }
 }
@@ -5967,6 +5988,8 @@ async function endBattle(res){
     // reload on the result (or a rematch) pays nothing: the same safety as the gem and S.paid. No dice.
     if(first&&moneyOn()){const pay=trainerPay(B.trainer);if(pay>0){S.money=coins()+pay;B.summary.push(payLine(pay));sfx('coins')}}
   }
+  if(chanceOn()&&(res==='win'||res==='caught'))S.party.forEach(m=>{if(m.bonded||!B.fought.has(m.uid)||forgives(m))return;
+    m.wins=winsOf(m)+1;if(forgives(m))B.summary.push(`♥ ${dn(m)} has won ${CONFIG.secondChance.wins} battles with you. It will forgive one loss.`)});
   if(res==='loss'){
     if(ptOn()&&B.trainer&&B.trainer.boss)S.lostTo=Object.assign({},isPlain(S.lostTo)?S.lostTo:{},{[B.trainer.id]:1}); // (keeperLift)
     if(B.trainer&&B.trainer.noStakes)B.summary.push('Nothing was at stake. No one leaves.'); // PLACEHOLDER wording
@@ -5975,11 +5998,13 @@ async function endBattle(res){
     else{
       const fought=S.party.filter(m=>B.fought.has(m.uid)),pool=fought.filter(m=>!m.bonded);
       if(pool.length){
-        const lost=lossVictim(fought,B.trainer,B.faintOrder),lostName=dn(lost); // CLAUDE CALL: its label is worked out BEFORE it leaves the party, then kept (saves without it fall back to dn)
+        const lost=lossVictim(fought,B.trainer,B.faintOrder),lostName=dn(lost);
+        if(forgives(lost)){lost.wins=0;B.summary.push(`♥ ${lostName} nearly left you, but you have won together before. It stays this time. Win ${winsTxt(CONFIG.secondChance.wins)} with it before you lose again, or it may go.`)} // (CONFIG.secondChance)
+        else{ // CLAUDE CALL: its label is worked out BEFORE it leaves the party, then kept (saves without it fall back to dn)
         S.party=S.party.filter(m=>m!==lost);S.leftN=lostN()+1;if(ptOn()){S.lostTell=lostName;(S.gone=Array.isArray(S.gone)?S.gone.slice(-59):[]).push([lostName,lost.sp,lost.lvl,Math.round(lost.respect),B.kind==='trainer'?B.trainer.n:''])} // gone: the last page of the Monster book // lostTell: the next Healer says one line about it // (the credits and the share card count them)
         B.lost={m:lost,respect:lost.respect,poolSize:pool.length,fought:fought.length,label:lostName}; // fought: how many took part, Bonded ones included
         const lw=leftWhy(B.lost,lostName);
-        B.summary.push(B.kind==='trainer'?`✖ ${lw} It leaves with ${theName(B.trainer)}.`:`✖ ${lw} It runs off into the wild.`);
+        B.summary.push(B.kind==='trainer'?`✖ ${lw} It leaves with ${theName(B.trainer)}.`:`✖ ${lw} It runs off into the wild.`);}
       } else B.summary.push(fought.length===1?`${dn(fought[0])} is Bonded. It stays with you.`:'Every monster that fought is Bonded. No one leaves.');
     }
     healParty(); // HP and uses
@@ -6256,7 +6281,7 @@ async function act(k,arg,dice){
         const fb=$('foe-blob');if(fb)fb.classList.add('held');
         for(let i=0;i<shakes;i++){await wait(380);sfx('runeShake');await fx('foe-blob','wobble',500)}
         await wait(ok?300:250);
-        if(ok){buzz([20,60,20]);sfx('runeCaught');await faintFx('foe',f);f.respect=cc.respect;refillUses(f);movesCatchUp([f]);B.isNew=ptOn()&&!dexHas(f.sp);if(full)boxAdd(f);else S.party.push(f);dexOwn(f.sp); // (it joins with full uses, whatever it used in this fight)
+        if(ok){buzz([20,60,20]);sfx('runeCaught');await faintFx('foe',f);f.respect=cc.respect;if(chanceOn())f.wins=0;refillUses(f);movesCatchUp([f]);B.isNew=ptOn()&&!dexHas(f.sp);if(full)boxAdd(f);else S.party.push(f);dexOwn(f.sp); // (it joins with full uses, whatever it used in this fight)
           f.hp=Math.min(f.hp,st(f).hp); // joining can raise its max HP (HP rune); its HP is left as it was, never healed
           B.summary.push(`Caught ${nm(f)} (Lv ${f.lvl})! ${ptOn()?'':runeText(cc)+' '}It starts at ${cc.respect} respect. It doesn't trust you yet.`);
           if(full){const line=`${nm(f)} was sent to storage.`;B.summary.push(`Your party is full. ${line}`);await say(line)} // PLACEHOLDER wording. No dice.
@@ -8439,7 +8464,7 @@ function storyDo(E){
     else if(k==='coins'){if(M){S.money=coins()+a;L.push(qT('qCoins',{n:a,coins:coinWord(a)}));sfx('coins')}}
     else if(k==='pay'){if(M){S.money=coins()-a;L.push(qT('qPaid',{n:a,coins:coinWord(a)}))}}
     else if(k==='heal'){healParty();L.push(HEALED_NOTE);sfx('heal')}
-    else if(k==='monster'){const sp=grown(a,b),m=mkMon(sp,b,CONFIG.catchRespect);
+    else if(k==='monster'){const sp=grown(a,b),m=mkMon(sp,b,CONFIG.catchRespect);if(chanceOn())m.wins=0;
       if(S.party.length<CONFIG.partyMax){S.party.push(m);L.push(qT('qMon',{name:SP[sp].n}))}else{boxAdd(m);L.push(qT('qMonBox',{name:SP[sp].n}))}}
   });
   save();return{ok:true,lines:L}; // (a save the device refuses is handled by save() itself, as everywhere: the shell says so)
@@ -9152,7 +9177,7 @@ function menuDraw(){
     const risk=ableVictim();
     h=`${shellMenuLink()}<h2>Menu</h2><div class="sub">${[`Gems: <b>${gemCount()}</b>`,`Respect cap: <b>Lv ${obeyCap()}</b>`,`Party: <b>${S.party.length}/${CONFIG.partyMax}</b>`].concat(boxOn()?[`Stored: <b>${boxed().length}</b>`]:[]).map(x=>`<span class="wst">${x}</span>`).join('<span class="wdot"> · </span>')}</div>
     ${moneyOn()?`<div class="sub" id="w-money">${coinsLine()}</div>`:''}<div class="sub" id="w-rune">Starting rune: ${startingRuneLabel()}</div>${S.traveled?'<div class="sub wtest" id="w-traveled">Test travel used</div>':''}${CONFIG.debugTravel&&CONTENT_PROBLEMS.length?`<button class="wplink" id="w-content" onclick="contentPage()">Content problems: ${C_GROUPS.length} · tap to read</button>`:''}
-    ${risk?`<div class="stakes">If you lose a battle today, <b>${ptOn()?dn(risk):nm(risk)}</b> is most likely to leave (respect ${Math.round(risk.respect)}).</div>`:''}`
+    ${risk?forgives(risk)?`<div class="stakes">If you lose a battle today, <b>${dn(risk)}</b> (respect ${Math.round(risk.respect)}) will forgive you once.</div>`:`<div class="stakes">If you lose a battle today, <b>${ptOn()?dn(risk):nm(risk)}</b> is most likely to leave (respect ${Math.round(risk.respect)}).</div>`:''}`
     // (Fix round: Back is outside the list and sticky, like the list pages' Back: with every optional row on it stays on screen.)
     +(()=>{const L=menuItems(),btn=([id,label],i)=>`<button data-i="${i}" data-item="${id}" class="${id==='close'?'wback ':''}${i===u.i?'on':''}${id==='reset'&&u.armed?' armed':''}">${id==='reset'&&u.armed?'Tap Reset save again to confirm.':label}</button>`;
       return `<div class="wmain${L.length>6?' wmany':''}${L.length>7?' wmost':''}">`+L.filter(x=>x[0]!=='close').map(btn).join('')+`</div>`+L.map((x,i)=>x[0]==='close'?btn(x,i):'').join('')})();
@@ -9580,6 +9605,7 @@ function stakesText(risk){
   const nm=ptOn()?dn:nm0,bonded=S.party.filter(m=>m.bonded).map(nm);
   if(S.party.every(m=>m.bonded))return `no one will leave if you lose. ${S.party.length>1?'Every monster you have is Bonded.':`${nm(S.party[0])} is Bonded.`}`;
   const stay=bonded.length?` ${bonded.join(', ')} ${bonded.length>1?'are':'is'} Bonded and will stay.`:'';
+  if(forgives(risk))return `lose, and the lowest-respect monster that fought may leave you. Right now that's <b>${nm(risk)}</b> (respect ${Math.round(risk.respect)}) if it fights, and it will forgive you once.${stay}`;
   return `lose, and the lowest-respect monster that fought goes with them. ${risk?`Right now that's <b>${nm(risk)}</b> (respect ${Math.round(risk.respect)}) if it fights.`:ptOn()&&S.party.length>1?'Nobody who can fight right now can be taken.':'Your only monster is protected in this prototype.'}${stay}`;
 }
 // "How respect works": shown in the pause menu.
@@ -9598,14 +9624,14 @@ function tiersHelp(){
   return a.map(x=>`\n    <li>${x}</li>`).join('');
 }
 // The short version, above the numbers (playtest: six of ten called the page a wall).
-const respectPlain=()=>`<div class="wplain" id="w-plain"><p>Your monsters stay because they respect you.</p><p>Fight beside them and it grows. The harder the fight, the more it grows.</p><p>Lose a battle, and the one that fought and respects you least <b>leaves for good</b>.</p><p>At 100 a monster is <b>Bonded</b>. It never leaves.</p></div><div class="wsec">The exact numbers</div>`;
+const respectPlain=()=>`<div class="wplain" id="w-plain"><p>Your monsters stay because they respect you.</p><p>Fight beside them and it grows. The harder the fight, the more it grows.</p><p>Lose a battle, and the one that fought and respects you least <b>leaves for good</b>.</p>${chanceOn()?`<p>Win ${CONFIG.secondChance.wins} battles with a monster and it will <b>forgive one loss</b>. Win ${CONFIG.secondChance.wins} more and it will forgive another.</p>`:''}<p>At 100 a monster is <b>Bonded</b>. It never leaves.</p></div><div class="wsec">The exact numbers</div>`;
 const respectHelp=()=>`<ul>
     <li>Only monsters that fight get XP. No XP share.</li>
     <li>Face a higher-level foe (on the field for at least one enemy turn): 1x respect.</li>
     <li>Equal level win: 1x. Stay in alone and beat a stronger foe: <b>3x</b>.</li>
     <li>Easy win vs lower level: 0.5x, never above the midpoint line. 10+ levels lower: nothing.</li>
     <li>Fainting: −${CONFIG.faintPenalty}. Fleeing: −${CONFIG.fleePenalty} to the active monster.</li>
-${ptOn()?'':`    <li>Lose a battle: the lowest-respect monster that fought leaves. Bonded (100) never leaves.</li>
+${ptOn()?'':`    <li>Lose a battle: the lowest-respect monster that fought leaves. Bonded (100) never leaves.${chanceOn()?` After ${CONFIG.secondChance.wins} won battles together, a monster forgives one loss.`:''}</li>
 `}    <li>${CONFIG.starterBonded?'Your starter begins Bonded. ':''}Bonded monsters lose no respect for fainting or fleeing.</li>
     <li>Above Lv ${obeyCap()}, monsters under the midpoint may ignore commands. Gems raise the cap.</li>${tiersHelp()}
     <li>${CONFIG.xpDecayFromLevel>1?`From Lv ${CONFIG.xpDecayFromLevel}, XP`:'XP'} shrinks hard against foes below your level.</li></ul>`;
@@ -9656,7 +9682,7 @@ const SUM_TIER={low:'sumTierLow',under:'sumTierUnder',over:'sumTierOver',trust:'
 // look at HP; the two can differ for a fainted monster. This page is the one that follows endBattle.)
 function sumRisk(m,stored){
   if(stored||m.bonded||m.hp<=0)return false;
-  const r=ableVictim();return !!r&&r.uid===m.uid;
+  const r=ableVictim();return !!r&&r.uid===m.uid&&!forgives(r);
 }
 // Does it obey right now? The same test as playerMove(): above the cap, not Bonded, under the midpoint = it may not.
 function sumObey(m){
@@ -9674,7 +9700,8 @@ function sumRespLines(m,stored,risk,ob){
   else if(!stored){
     a.push(['how',shH('sumHow',{fair:r1(CONFIG.respectUnit),faint:CONFIG.faintPenalty})]);
     a.push(['easy',shH(m.respect<mid?'sumEasyUnder':'sumEasyOver',{mid,easy:r1(CONFIG.respectUnit*.5)})]); // (.5: awardFoe's easy-win multiplier)
-    if(!risk)a.push(['leave',shH(S.party.length>1||!CONFIG.lastMonsterProtected?'sumCanLeave':'sumLastSafe')]);
+    if(chanceOn())a.push(['chance',forgives(m)?shH('sumForgive',{n:CONFIG.secondChance.wins}):chanceNeed(m)===1?shH('sumEarn1'):shH('sumEarn',{n:chanceNeed(m)})]);
+    if(!risk&&!forgives(m))a.push(['leave',shH(S.party.length>1||!CONFIG.lastMonsterProtected?'sumCanLeave':'sumLastSafe')]);
   }
   const t=tierNote(m);if(t)a.push(['tier',t]);
   if(stored)a.push(['stored',shH('sumStored')]);
@@ -9778,11 +9805,13 @@ function nickOpen(uid){
 }
 function nickSave(uid){const m=S.party.find(x=>x.uid===uid),i=$('nick-in');if(!m||!i)return;const n=nickClean(i.value);if(n&&n!==SP[m.sp].n)m.nick=n;else delete m.nick;save();const y=window.scrollY||0;mvClose();render();window.scrollTo(0,y)}
 function mvClose(){MV=null;const e=document.getElementById('mvover');if(e)e.remove()}
+// CLAUDE CALL (presentation only): a move with no kind gets a one-line description from its power and type, so every picker row has one.
+function mvPlain(k){const v=MOVES[k],t=String(v.t).toLowerCase(),p=v.p;return p<=0?'Does no damage.':p<=35?`A light ${t} hit.`:p<=55?`A steady ${t} hit.`:p<=75?`A strong ${t} hit.`:`A heavy ${t} blow.`}
 function mvDraw(){
   const m=mvMon(),e=document.getElementById('mvover');if(!m||!e)return mvClose();
   const all=movesKnown(m.sp,m.lvl),n=MV.l.length,why=n<4?`Pick ${4-n} more.`:!pickGood(MV.l)?'Keep one move that never runs out.':'';
-  e.innerHTML=`<h1>${nm(m)}: moves</h1><div class="sub" id="mv-say">${why||'Four picked. Tap one to take it off.'}</div><div class="mvlist">${all.map(k=>{const v=MOVES[k],on=MV.l.includes(k),c=hitChance(m,k,true),u=maxUses(k);
-    return `<button class="mvb${on?' on':''}" aria-pressed="${on}" data-k="${escAttr(k)}"><span class="mvt">${on?'✓':''}</span><span><b>${v.n}</b> <span class="type ${v.t}">${v.t}</span><br><span class="small">Power ${v.p}${c<1?` · Hits ${pctTxt(c)}`:''}${u!==Infinity?` · ${u} uses`:''}${kindOf(k)?`<br>${MOVE_KINDS[kindOf(k)].txt}`:''}</span></span></button>`}).join('')}</div>
+  e.innerHTML=`<h1>${nm(m)}: moves</h1><div class="sub" id="mv-say">${why||'Four picked. Tap one to take it off.'}</div>${n===4?`<div class="sub" id="mv-picked">${MV.l.map(k=>MOVES[k].n).join(', ')}</div>`:''}<div class="mvlist">${all.map(k=>{const v=MOVES[k],on=MV.l.includes(k),c=hitChance(m,k,true),u=maxUses(k);
+    return `<button class="mvb${on?' on':''}" aria-pressed="${on}" data-k="${escAttr(k)}"><span class="mvt">${on?'✓':''}</span><span><b>${v.n}</b> <span class="type ${v.t}">${v.t}</span><br><span class="small">Power ${v.p}${c<1?` · Hits ${pctTxt(c)}`:''}${u!==Infinity?` · ${u} uses`:''}<br>${kindOf(k)?MOVE_KINDS[kindOf(k)].txt:mvPlain(k)}</span></span></button>`}).join('')}</div>
     <div class="mvfoot"><button class="primary" id="mv-save" ${why?'disabled':''}>Keep these four</button><button id="mv-back">Back</button></div>`;
   e.querySelectorAll('.mvb').forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=MV.l.indexOf(k),y=e.scrollTop;if(i>=0)MV.l.splice(i,1);else if(MV.l.length<4)MV.l.push(k);else{const t=$('mv-say');t.textContent='That is four. Take one off first.';return}mvDraw();e.scrollTop=y});
   $('mv-save').onclick=mvSave;$('mv-back').onclick=mvClose;
@@ -10198,7 +10227,7 @@ function render(){
     h=`<h1>Party</h1><div class="sub">First monster leads into battle.</div>${asideHtml()}`;
     // (H8, CONFIG.summaryPage: each card gets "Summary", beside "Make lead", and the thresholds on its respect bar. Off: the old card.)
     const so=sumOn(),sb=m=>`<button class="small sumopen" data-sum="${escAttr(m.uid)}" onclick="sumOpen(this.dataset.sum)">${shH('sumOpen')}</button>`;
-    S.party.forEach((m,i)=>{h+=monCard(m,{risk:risk&&risk.uid===m.uid,ticks:so,extra:(tierNote(m)?`<div class="small tier">${tierNote(m)}</div>`:'')+(usesNote(m)?`<div class="small uses">Uses: ${usesNote(m)}</div>`:'')+(i?(so?`<div class="grid sumrow"><button onclick="makeLead(${i})" class="small">Make lead</button>${sb(m)}</div>`:`<button onclick="makeLead(${i})" class="small">Make lead</button>`):'<div class="small">Lead</div>'+(so?sb(m):''))})});
+    S.party.forEach((m,i)=>{h+=monCard(m,{risk:risk&&risk.uid===m.uid&&!forgives(m),ticks:so,tags:so&&forgives(m)?'<span class="tag chance">♥ Forgives a loss</span>':'',extra:(tierNote(m)?`<div class="small tier">${tierNote(m)}</div>`:'')+(usesNote(m)?`<div class="small uses">Uses: ${usesNote(m)}</div>`:'')+(i?(so?`<div class="grid sumrow"><button onclick="makeLead(${i})" class="small">Make lead</button>${sb(m)}</div>`:`<button onclick="makeLead(${i})" class="small">Make lead</button>`):'<div class="small">Lead</div>'+(so?sb(m):''))})});
     h+=`<div class="stick"><button id="party-back" onclick="${so?'partyBack()':"go('world')"}">← Back</button></div>`; // opened from the pause menu; stays on screen (partyBack: guarded just after a summary closes)
     }
   }
@@ -10215,8 +10244,8 @@ function render(){
     const risk=lossVictim(S.party.filter(x=>B.fought.has(x.uid)),B.trainer,B.faintOrder);
     const sc=sceneOn();if(sc)backStyle();
     h=`<div class="battle${sc?' scene':''}${ptOn()?' steady':''}">${left}<div id="arena">${sc?'<div class="bk"></div>'+whoHtml():''}${monCard(f,{hideXp:true,hideResp:true,slot:'foe',tags:B.kind==='wild'&&ptOn()&&!dexHas(f.sp)?'<span class="tag new">New</span>':''})}
-    ${monCard(m,{risk:risk&&risk.uid===m.uid,slot:'me'})}</div>
-    <div class="stakes">${risk?ptOn()?`If you lose: <b>${dn(risk)}</b> leaves you.`:`If you lose: <b>${nm(risk)}</b> leaves (lowest respect of those who fought).`:'If you lose: no one will leave.'}</div>
+    ${monCard(m,{risk:risk&&risk.uid===m.uid&&!forgives(m),slot:'me'})}</div>
+    <div class="stakes">${risk?forgives(risk)?`If you lose: <b>${dn(risk)}</b> forgives you, once.`:ptOn()?`If you lose: <b>${dn(risk)}</b> leaves you.`:`If you lose: <b>${nm(risk)}</b> leaves (lowest respect of those who fought).`:'If you lose: no one will leave.'}</div>
     ${B.kind==='wild'?`<div class="runeline" id="rune-line">${ptOn()&&!(f.hp>0)?'&nbsp;':runeLine(B,f)}</div>`:''}
     ${B.note?`<div class="runeline" id="b-note">${B.note}</div>`:''}<div class="log">${B.log.slice(-5).map(l=>`<div>${l}</div>`).join('')}</div>`;
     const dis=B.busy?'disabled':'',suitBtn=B.kind==='trainer'&&suitHave(); // (CONFIG.suit)
@@ -10313,8 +10342,9 @@ function resultHtml(title){
   if(q)top+=`<div class="card resquote">${q.slice(t.n.length+2)}<div class="small">${t.n}</div></div>`;
   const W0=B.was||{},rows=S.party.filter(m=>W0[m.uid]).map(m=>{const[l,x,r]=W0[m.uid],dx=l>=50?0:m.xp-x,dr=Math.round(m.respect)-Math.round(r);if(!dx&&!dr&&l===m.lvl)return '';
     return `<div class="resrow">${monIcon(m.sp)}<b>${dn(m)}</b><span class="small">Lv ${l}${m.lvl>l?` → <b class="up">${m.lvl}</b>`:''}</span><span class="small">${dx>0?`+${dx} XP`:''}</span><span class="small ${dr<0?'dn':'up'}">${m.bonded&&r<100?'★ Bonded':dr?`${dr>0?'+':'−'}${Math.abs(dr)} respect`:''}</span></div>`}).join('');
+  const kept=B.res==='loss'?B.summary.find(l=>l.startsWith('♥ ')):null;if(kept)top+=`<div class="card resbeat" id="res-kept"><div>${kept.slice(2)}</div></div>`; // (second chance: first, where it is seen)
   if(rows)top+=`<div class="card resrows">${rows}${coins?`<div class="small rescoin">${coins}</div>`:''}</div>`;
-  const log=resultLines(B.summary).filter(l=>l!==q&&!beat.includes(l)&&!(rows&&l===coins));
+  const log=resultLines(B.summary).filter(l=>l!==q&&l!==kept&&!beat.includes(l)&&!(rows&&l===coins));
   return `<h1>${title}</h1>${top}<button class="primary" id="res-go" onclick="afterBattle()">Continue</button>${S.party.filter(m=>m.newMv).map(m=>`<button class="mv-new" data-uid="${escAttr(m.uid)}" onclick="mvOpen(this.dataset.uid)">${dn(m)}: new move. Change moves?</button>`).join('')}${shareOn()&&B.res==='win'&&t&&t.boss&&B.summary.some(l=>/^◆/.test(l))?`<button id="res-share" onclick="shareOpen('${t.id}')">Share this win</button>`:''}
     ${top?'<h2>What happened</h2>':''}<div class="card reslog">${log.map(l=>`<div>${l}</div>`).join('')||'<div class="small">Nothing changed.</div>'}</div>`;
 }
