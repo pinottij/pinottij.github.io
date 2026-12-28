@@ -242,11 +242,12 @@ div.uses{overflow:hidden;text-overflow:ellipsis}
 .blob.art{background:radial-gradient(closest-side,rgba(255,236,200,.22),rgba(255,236,200,0));border-radius:0;box-shadow:none} /* Dec 15 playtest: a soft light behind the picture so dark art reads on the dark cards (CLAUDE CALL) */
 .blob.art img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .blob.art.px img{image-rendering:pixelated}
+.blob.art img{scale:var(--art-s)} /* C88: whole-pixel snap for pictures outside the two battle cards (artSnap); unset = none = as before */
 /* CLAUDE CALL (Dec 15 playtest: wild art read small next to a starter's full circle): in the two battle cards a picture whose
    creature fills little of its frame is drawn bigger (artK: up to CONFIG.art.battleScale), grown up and out from its feet (the
    sprites stand on the bottom of their frame). A picture that already fills its frame stays as it is. The box, and so the layout,
    is unchanged. Presentation only. */
-#foe-card .blob.art img,#me-card .blob.art img{transform:scale(var(--art-k,1));transform-origin:50% 96%}
+#foe-card .blob.art img,#me-card .blob.art img{transform:translateY(var(--art-up,0px)) scale(var(--art-k,1));transform-origin:50% 96%} /* (--art-up: C151, the foe lifted off the player's plate on a short phone) */
 /* ===== Battle scene (CONFIG.battleScene, finish list 4; presentation only) =====
    The two cards keep their markup and ids; here the card is only a box round the monster (.blob) and its plate (.grow).
    The foe stands upper right, yours lower left (mirrored, so they face each other), on a backdrop of the place. */
@@ -272,7 +273,7 @@ div.uses{overflow:hidden;text-overflow:ellipsis}
 .scene .slot .blob.art{background:none}
 .scene .slot .blob::before{content:"";position:absolute;left:4%;right:4%;bottom:-3%;height:19%;border-radius:50%;background:radial-gradient(closest-side,rgba(10,8,6,.5),rgba(10,8,6,.34) 62%,rgba(10,8,6,0));z-index:-1}
 .scene .slot .blob img{filter:drop-shadow(0 0 1px rgba(255,244,220,.75))}
-.scene #foe-card .blob.art img,.scene #me-card .blob.art img{transform:scale(var(--art-k,1))}
+.scene #foe-card .blob.art img,.scene #me-card .blob.art img{transform:translateY(var(--art-up,0px)) scale(var(--art-k,1))}
 .scene #me-card .blob.art img{transform:scaleX(-1) scale(var(--art-k,1))}
 .scene .blob.enter{animation:benter .42s cubic-bezier(.2,1.3,.5,1) both}@keyframes benter{0%{transform:scale(.1);opacity:0;filter:brightness(4)}60%{filter:brightness(2.4);opacity:1}100%{filter:none}}
 .scene .blob.lunge-me{animation:bl-me .28s ease-out}@keyframes bl-me{50%{transform:translate(34px,-22px) scale(1.06)}}
@@ -280,6 +281,8 @@ div.uses{overflow:hidden;text-overflow:ellipsis}
 .scene .blob.cast-me{animation:bc-me .28s ease-out}@keyframes bc-me{35%{transform:translate(-7px,5px) scale(.94)}70%{transform:translate(8px,-5px) scale(1.05);filter:brightness(1.35)}}
 .scene .blob.cast-foe{animation:bc-foe .28s ease-out}@keyframes bc-foe{35%{transform:translate(7px,-5px) scale(.94)}70%{transform:translate(-8px,5px) scale(1.05);filter:brightness(1.35)}}
 #b-moves button{position:relative}
+@keyframes notyet{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
+#b-moves button.notyet,#b-acts button.notyet{animation:notyet .35s linear;opacity:.45} /* CLAUDE CALL (C135, Dec 27): "not yet", a tap inside the battle-open guard */
 #b-moves .mk{position:absolute;right:5px;top:-8px;padding:0 6px;border-radius:8px;font-size:10.5px;line-height:14px;font-weight:700;background:#2a2119;border:1px solid #c9a14a;color:#ffe2a0;pointer-events:none}
 #b-moves .mk.burn{border-color:#f0913a;color:#ffd0a0}#b-moves .mk.sleep{border-color:#8f9cf0;color:#d3d9ff}#b-moves .mk.drain{border-color:#5fb56c;color:#b7f0bd}#b-moves .mk.reckless{border-color:#d8693c;color:#ffc2a0}#b-moves .mk.fury{border-color:#c94f6a;color:#ffc0cc}#b-moves .mk.quick{border-color:#5aa6d8;color:#bfe6ff}
 .scene .blob.gone{opacity:0;transform:translateY(46%) scaleY(.35);transition:transform .5s ease-in,opacity .42s ease-in .1s}
@@ -351,7 +354,7 @@ div.uses{overflow:hidden;text-overflow:ellipsis}
 .dexrow{display:flex;gap:10px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line)}.dexrow>div{flex:1;min-width:0}.dexrow .micon{margin:0}
 .dexrow.n .micon{filter:brightness(0) invert(.32)}.dexrow.s .micon{filter:grayscale(1) opacity(.7)}.dexrow.c>span.small{color:#9be3a0}
 .wplain p{margin:0 0 5px;font-size:14px;line-height:1.35}
-#pre-lead button.on{border-color:#f2d16b}#pre-lead .onnm{display:flex;align-items:center;gap:6px;white-space:nowrap}#pre-lead .onnm .micon{flex:none;margin:0}#pre-lead .onnm b{overflow:hidden;text-overflow:ellipsis}#pre-lead .onnm+.type{margin-right:4px}
+#pre-lead button.on{border-color:#f2d16b}#pre-lead .small .acc{white-space:nowrap}#pre-lead .onnm{display:flex;align-items:center;gap:6px;white-space:nowrap}#pre-lead .onnm .micon{flex:none;margin:0}#pre-lead .onnm b{overflow:hidden;text-overflow:ellipsis}#pre-lead .onnm+.type{margin-right:4px}
 #nick-in{width:100%;box-sizing:border-box;font:700 20px/1.2 inherit;font-size:20px;padding:12px;border-radius:10px;border:2px solid var(--line);background:#0d0b0a;color:var(--ink);margin:10px 0}.nickart .blob{width:112px;height:112px;margin:8px auto}
 #mvover{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 0;max-width:520px;margin:0 auto}
 .mvlist{display:grid;gap:8px;margin:10px 0}.mvb{display:flex;gap:12px;align-items:center;min-height:56px;text-align:left;margin:0}.mvb.on{border-color:#f2d16b;background:#2c2515}.mvt{flex:none;width:22px;height:22px;border:2px solid var(--line);border-radius:6px;text-align:center;line-height:18px;color:#f2d16b;font-weight:800}.mvb.on .mvt{border-color:#f2d16b}
@@ -784,7 +787,9 @@ const CONFIG={
   //   guardMs: a battle ignores presses this long after it opens; a press that lands in it adds guardMore (at most guardMax in all).
   //   calmMs: a purchase must be confirmed by a press at least this long after the last one, and A does not restart a talk that has just closed.
   //   keeperLift: a Keeper of towns 2 to 7 gets as many levels as it takes to stand one above your best, this many at most.
-  playtest:{on:true,early:true,guardMs:900,guardMore:350,guardMax:2000,calmMs:600,keeperLift:3,nickMax:10,xpNote:.75,
+  //   calmLock, notYet, capNote (CLAUDE CALL, C135, Dec 27; each false = the old behaviour): calmLock = a press during a lock refreshes the calm window; notYet = a
+  //   battle button tapped inside the open guard wiggles for notYetMs; capNote = the respect page explains the pause menu's respect cap.
+  playtest:{on:true,early:true,guardMs:900,guardMore:350,guardMax:2000,calmMs:600,calmLock:true,notYet:true,notYetMs:350,capNote:true,keeperLift:3,nickMax:10,xpNote:.75,
     // Justin, Dec 25 (card "Yes, all five"): early:true = the fixes from the first minute. firstTeams (only with early): t1 and t2, the first two trainers of
     // Route 1, softened so that every starter can win alone, Mark at Lv 6 and Mira at Lv 8 (CLAUDE CALL: the numbers). {} = the teams in TRAINERS.
     firstTeams:{t1:[['emberat',3],['mossling',3]],t2:[['puddlet',4],['cinderbug',4]],
@@ -800,7 +805,7 @@ const CONFIG={
   rivalFights:{on:true}, // finish list 7: Varn meets you four more times on the road (CONTENT.rival.fights). on:false = only the opening battle
   rareWild:true, // finish list 6: Commut is a 1 in 50 find in the last grass before the High Temple. false = the old rule: an ordinary monster of the Desert pool
   battleScene:{on:true}, // CLAUDE CALL (Dec 22, finish list 4): big monsters on a backdrop of the place, effects per type. Looks only. false = the two cards as before
-  art:{pixelated:'auto',beatenAlpha:.5,tall:1.5,monTall:1.25,battleScale:1.35}, // battleScale: monster pictures in the battle cards (Dec 15, CLAUDE CALL; 1 = as before)
+  art:{pixelated:'auto',beatenAlpha:.5,tall:1.5,monTall:1.25,battleScale:1.35,wholeScale:true,wholeShrink:.8,clearPlate:true}, // CLAUDE CALL (C88): wholeScale = monster pictures drawn at a whole number of DEVICE pixels per picture pixel (artSnap; looks only; false = exactly the old sizes). wholeShrink = never snap down below this share of the old size (then it snaps up). // battleScale: monster pictures in the battle cards (Dec 15, CLAUDE CALL; 1 = as before)
   // Maps and terrain art as data (Dec 6; CONTENT.maps, CONTENT.art.tiles; tools/map-editor.html). All PLACEHOLDER values, Claude's.
   //   tileArt: false = terrain pictures are ignored and every tile is drawn flat, as before (the pictures stay loaded).
   //   size: the smallest and largest map a content map may be, in tiles.
@@ -1707,15 +1712,15 @@ const CONTENT=(typeof window!=='undefined'&&window.__CONTENT)||{
     6:{
        route:{name:'Route 6 — Ashfall Road'},
        trainers:[
-         {team:[['ph_light_b2',35],['thunderspike',35],['ph_fire_b3',36]],say:{spot:'Ash gets in everything. Lungs. Boots. Prayers.',beaten:'I can breathe. When did that start?'}},
-         {team:[['ph_fire_a2',36],['ph_light_b2',36],['ph_fire_b3',37]],say:{spot:'Walk slow. The ground is thinner than it looks.',beaten:'You ran. The ground let you.'}},
-         {team:[['thunderspike',37],['ph_light_b2',37],['ph_fire_a2',37],['ph_fire_b3',38]],say:{spot:'Brakk burns the ones who lose. So I don\'t.',beaten:'Which way is the sea? Quickly.'}},
-         {team:[['mecha_d_mk2',38],['ph_fire_b3',38],['mecha_a_mk2',38],['mecha_c_mk2',39]],say:{spot:'Mark Two. Quieter, faster, no opinions.',beaten:'It hesitated. They aren\'t supposed to hesitate.'}}],
+         {team:[['p2c2',35],['ph_fire_b3',35],['ph_light_b2',36]],say:{spot:'Ash gets in everything. Lungs. Boots. Prayers.',beaten:'I can breathe. When did that start?'}},
+         {team:[['ph_fire_b3',36],['ph_grass_a2',36],['ph_ghost_a3',37]],say:{spot:'Walk slow. The ground is thinner than it looks.',beaten:'You ran. The ground let you.'}},
+         {team:[['p2d2',37],['ph_rock_a2',37],['ph_fire_b3',37],['ph_electricity_a2',38]],say:{spot:'Brakk burns the ones who lose. So I don\'t.',beaten:'Which way is the sea? Quickly.'}},
+         {team:[['mecha_d_mk2',38],['ph_ghost_a3',38],['mecha_a_mk2',38],['mecha_c_mk2',39]],say:{spot:'Mark Two. Quieter, faster, no opinions.',beaten:'It hesitated. They aren\'t supposed to hesitate.'}}],
        cultists:[
-         {team:[['ph_fire_a2',36],['ph_fire_b3',37]],say:{spot:'Hot enough? This is the cool room.',beaten:'You\'re not sweating. Who are you?'}},
-         {team:[['ph_rock_b3',37],['ph_fire_a2',37],['ph_fire_b3',38]],say:{spot:'The furnace has a heartbeat. I named it Dennis.',beaten:'Dennis likes you better.'}},
-         {team:[['ph_grass_b3',37],['ph_light_b2',37],['ph_fire_b3',38]],say:{spot:'We feed the fire what won\'t obey.',beaten:'Nothing left to feed it but the chains.'}},
-         {team:[['thunderspike',38],['ph_ghost_b2',38],['p2a2',38],['ph_fire_b3',39]],say:{spot:'Strength is the only law. I read the whole law.',beaten:'There\'s a second page. You wrote it.'}}],
+         {team:[['dinostone',36],['ph_fire_b3',37]],say:{spot:'Hot enough? This is the cool room.',beaten:'You\'re not sweating. Who are you?'}},
+         {team:[['ph_fire_b3',37],['p2a2',37],['ph_rock_b3',38]],say:{spot:'The furnace has a heartbeat. I named it Dennis.',beaten:'Dennis likes you better.'}},
+         {team:[['ph_fire_a2',37],['ph_fire_b3',37],['ph_grass_b3',38]],say:{spot:'We feed the fire what won\'t obey.',beaten:'Nothing left to feed it but the chains.'}},
+         {team:[['thunderspike',38],['ph_ghost_b2',38],['ph_water_a2',38],['ph_fire_b3',39]],say:{spot:'Strength is the only law. I read the whole law.',beaten:'There\'s a second page. You wrote it.'}}],
        keeper:{name:'Brakk, Keeper of the Fire Gem',short:'Brakk',
          team:[['cinderbug',37],['ph_fire_a2',38],['ph_fire_b2',39],['ph_fire_b3',40]],
          climax:[['ph_fire_a2',38],['ph_grass_b3',38],['ph_fire_b3',40],['ph_fire_b3',41]],
@@ -2662,11 +2667,64 @@ function artK(img){
     if(x1>=0){const f=Math.max((x1-x0+1)/w,(y1-y0+1)/h);k=f>=.8?1:Math.max(1,Math.min(+CONFIG.art.battleScale||1,.96/f))}} /* (a picture that already fills 80% of its frame stays 1x: the Mecha, whose tips touched a short card's edge) */catch(e){k=1}
   return ART_K[src]=Math.round(k*100)/100;
 }
+// CLAUDE CALL (C88, CONFIG.art.wholeScale): pixel art looks even only when each picture pixel is a whole number of DEVICE
+// pixels. The drawn scale is s (css px per picture px) = the picture's laid-out box scale s0 x the extra factor f (the battle
+// cards' --art-k, or --art-s elsewhere). The snapped factor puts s*dpr on a whole number: down if that costs at most
+// (1-wholeShrink) of the size, else up (never below 1 device px per picture px) IF there is room: inside the scene's arena
+// (worked out from layout offsets, so an animation running on the blob does not matter), or (elsewhere) never up: shrink-only. A picture shown under native size (m<1) is left alone; a plate is no-go.
+// No room: down anyway. Presentation only: a class / CSS variable.
+function artRoom(img,w,h,f,f0){
+  let a=img.closest('#arena');if(!a)return null;
+  const off=el=>{let x=0,y=0,e=el;while(e&&e!==a){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return e===a?[x,y]:null};
+  const p=off(img);if(!p)return null;
+  const ox=p[0]+w/2,oy=p[1]+.96*h; // (the card rules scale about 50% 96%)
+  const rect=g=>[ox-w/2*g,oy-.96*h*g,ox+w/2*g,oy+.04*h*g];
+  const hit=(r,q)=>r[0]<q[2]-.5&&r[2]>q[0]+.5&&r[1]<q[3]-.5&&r[3]>q[1]+.5;
+  const R=rect(f);
+  if(!(R[0]>=-.5&&R[2]<=a.clientWidth+.5&&R[1]>=-.5&&R[3]<=a.clientHeight+.5))return false;
+  const slot=img.closest('.slot'),R0=rect(f0||1); // (a plate (.grow, z-index 2) is no-go unless the picture already reached under it)
+  if(slot)for(const g of slot.querySelectorAll('.grow')){const o=off(g);if(!o)continue;const q=[o[0],o[1],o[0]+g.offsetWidth,o[1]+g.offsetHeight];if(hit(R,q)&&!hit(R0,q))return false}
+  return true;
+}
+// CLAUDE CALL (C151, CONFIG.art.clearPlate; off = old): on a short phone the foe's feet hung under the player's HP plate. The foe
+// picture is lifted (--art-up, up to the arena's top edge) and, if that is not enough, capped in size so its box ends above the
+// plate. Only when the two overlap sideways; a taller arena (390x844 and up) is untouched. Presentation only (a CSS variable).
+function artClear(img,w,h){
+  const a=img.closest('#arena'),pl=a&&img.closest('#foe-card')?a.querySelector('#slot-me .grow'):null;if(!pl)return null;
+  const off=el=>{let x=0,y=0,e=el;while(e&&e!==a){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return e===a?[x,y]:null};
+  const p=off(img),q=off(pl);if(!p||!q)return null;
+  return {ox:p[0]+w/2,oy:p[1]+.96*h,h,w,P:q[1]-1.5,x0:q[0],x1:q[0]+pl.offsetWidth};
+}
+const artClearCap=(c,f)=>c&&c.ox+c.w/2*f>c.x0+.5&&c.ox-c.w/2*f<c.x1-.5?Math.max(.3,c.P/c.h):Infinity; // (the biggest factor whose box, lifted to the arena's top, still ends above the plate)
+const artClearUp=(c,f,d)=>{if(!c||c.ox+c.w/2*f<=c.x0+.5||c.ox-c.w/2*f>=c.x1-.5)return 0;const u=Math.min(Math.max(0,c.oy+.04*c.h*f-c.P),Math.max(0,c.oy-.96*c.h*f));return Math.ceil(u*d-1e-6)/d};
+function artSnap(s0,f,img,w,h,card,cap){
+  const d=artDpr(),m=s0*f*d;if(!(m>0))return f;
+  if(m<1)return f; // (shown under native size: never grown to 1:1)
+  const top=cap>0&&cap<Infinity?Math.max(1,Math.floor(cap*s0*d+1e-6)):Infinity; // (C151)
+  const keep=Math.min(.99,Math.max(.5,+CONFIG.art.wholeShrink||.8)),lo=Math.max(1,Math.floor(m+1e-6)),hi=Math.max(1,Math.ceil(m-1e-6));
+  let n=lo;
+  /* down; but up (battle cards only) when down costs too much or up is nearer, if there is room. Elsewhere shrink-only: nothing is cropped */
+  if(card&&hi>lo&&(lo/m<keep||hi-m<m-lo)&&artRoom(img,w,h,hi/(s0*d),f)===true)n=hi;
+  return Math.min(n,top)/(s0*d);
+}
 function artFit(img){
   try{const b=img.parentNode;if(!b||!b.classList||!b.classList.contains('art')||!(img.naturalWidth>0))return;
-    img.style.setProperty('--art-k',artK(img));
-    const d=artDpr();b.classList.toggle('px',artHard(img.naturalWidth,img.naturalHeight,img.clientWidth*d,img.clientHeight*d))}catch(e){}
+    const k=artK(img),d=artDpr(),nw=img.naturalWidth,nh=img.naturalHeight,card=!!(b.closest&&b.closest('#foe-card,#me-card'));
+    let dw=img.clientWidth*d,dh=img.clientHeight*d;
+    const cs=card&&CONFIG.art.clearPlate&&img.clientWidth>0?getComputedStyle(img):null,cw=cs?parseFloat(cs.width)||img.clientWidth:0,ch=cs?parseFloat(cs.height)||img.clientHeight:0;
+    const cl=cs?artClear(img,cw,ch):null,cap=artClearCap(cl,k*1.25); // (C151)
+    let f=k;
+    if(CONFIG.art.wholeScale&&img.clientWidth>0&&img.clientHeight>0&&b.id!=='lv-blob'&&(card||b.clientWidth>=80)){ // (the level-up picture has its own 1.7x; small list/party boxes keep their old size: CLAUDE CALL, unevenness is not visible there and content-check pins their layout)
+      const cs=getComputedStyle(img),w=parseFloat(cs.width)||img.clientWidth,h=parseFloat(cs.height)||img.clientHeight;
+      const s0=Math.min(w/nw,h/nh);f=artSnap(s0,card?k:1,img,w,h,card,card?cap:Infinity);
+      if(card)img.style.setProperty('--art-k',Math.round(f*1e4)/1e4);else img.style.setProperty('--art-s',Math.round(f*1e4)/1e4);
+      dw=nw*s0*f*d;dh=nh*s0*f*d}
+    else{img.style.setProperty('--art-k',k);img.style.removeProperty('--art-s')}
+    if(card){const u=cl?artClearUp(cl,f,d):0;if(u>0)img.style.setProperty('--art-up',-u+'px');else img.style.removeProperty('--art-up')}
+    b.classList.toggle('px',artHard(nw,nh,dw,dh))}catch(e){}
 }
+// The scene's boxes change with the phone's size / turn: re-snap the pictures on the page (classes and variables only).
+if(typeof window!=='undefined'){let AZ=0;window.addEventListener('resize',()=>{clearTimeout(AZ);AZ=setTimeout(()=>{if(CONFIG.art.wholeScale||CONFIG.art.clearPlate)document.querySelectorAll('.blob.art img').forEach(artFit)},120)})}
 // o.cls: extra classes (' gone', ' enter');  o.attr: extra attributes (' id="me-blob"').
 const monBlob=(sp,o={})=>`<div class="${blobCls(sp)}${o.cls||''}"${o.attr||''}>${blobIn(sp)}</div>`;
 // The small picture beside a monster's name wherever monsters are LISTED (storage, the battle's switch and item lists,
@@ -3811,7 +3869,7 @@ function warHtml(){
   const card=(m,i,inParty)=>{const mx=st(m).hp,down=!(m.hp>0);
     const btns=inParty?`${i>0&&!down?`<button class="wb" data-war="lead" onclick="warLead(${i})">${WAR_T.lead}</button>`:''}${warRestOk(m)?`<button class="wb" data-war="bench" onclick="warBench(${i})">${WAR_T.bench}</button>`:''}`
       :`${S.party.length<CONFIG.partyMax?`<button class="wb" data-war="join" onclick="warJoin(${i})">${WAR_T.join}</button>`:''}`;
-    return `<div class="card warmon${down?' down':''}" data-uid="${m.uid}">${monIcon(m.sp)}<b>${ptOn()?dn(m):nm(m)}</b> <span class="small">Lv ${m.lvl}</span> <span class="type ${SP[m.sp].t}">${SP[m.sp].t}</span><br><span class="small">${down?WAR_T.down:`HP ${m.hp}/${mx}`} · ${m.bonded?'★ Bonded':'respect '+Math.round(m.respect)}</span><div class="warbtns">${btns}</div></div>`};
+    return `<div class="card warmon${down?' down':''}" data-uid="${m.uid}">${monIcon(m.sp)}<b>${ptOn()?dn(m):nm(m)}</b> <span class="small">Lv ${m.lvl}</span> <span class="type ${SP[m.sp].t}">${SP[m.sp].t}</span><br><span class="small">${down?WAR_T.down:`HP ${m.hp}/${mx}`} · ${m.bonded?'★ Bonded':'respect '+Math.round(m.respect)}</span>${forgives(m)?' <span class="tag chance">♥ Forgives a loss</span>':''}<div class="warbtns">${btns}</div></div>`};
   if(WAR_ASK)return `<h1>${WAR_T.title}</h1><div class="card" id="war-ask">${WAR_T.outAsk}</div><button class="primary" id="war-stay" onclick="warOutAsk(false)">${WAR_T.no}</button><button id="war-yes" onclick="warOut()">${WAR_T.yes}</button>`;
   // CLAUDE CALL (item 5): riskMon (the old helper) is kept on purpose here; the war camp is before any fight, like the pre-battle panel.
   const up=S.party.some(m=>m.hp>0),able=S.party.filter(m=>m.hp>0),risk=able.length>1?riskMon(able):null; // (a monster that is down cannot fight, so cannot leave)
@@ -5246,6 +5304,7 @@ const isPlain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 // CONTENT.shell replaces any of them by its id. {when} and {summary} are filled in.
 const SHELL_T={
   sub:'Into the Wild',
+  capNote:'Above Lv {cap}, a monster under {mid} respect may ignore you. Each gem raises the cap.', // (CLAUDE CALL, C135, Dec 27) the respect page's line on "Respect cap: Lv N" in the pause menu
   logoAlt:'Monster World War: Into the Wild', // alt text of the title logo picture (a final title is a CONTENT.shell edit)
   cont:'Continue',newGame:'New Game',backup:'Back up save',restore:'Restore save',settings:'Settings',back:'← Back',
   toTitle:'Title screen',toGame:'← Back to the game',menuLink:'Save · Settings',sysHead:'Save and settings',
@@ -5311,6 +5370,7 @@ const SHELL_T={
   sumEasyOver:'Easy wins (against lower-level foes) no longer raise its respect.',
   sumCanLeave:'Not Bonded: if you lose a battle, it leaves if it fought and had the lowest respect of those that fought.',
   sumForgive:'It will forgive one lost battle. After that it needs {n} more wins with you before it forgives another.',
+  sumNoForgive:'It had won {w} of the {n} battles it needed to forgive you.', // CLAUDE CALL (Dec 28): why a monster that left was not forgiven
   sumEarn:'Win {n} more battles with it and it will forgive one lost battle.',sumEarn1:'Win 1 more battle with it and it will forgive one lost battle.',
   sumLastSafe:'It is your only monster, so it stays even if you lose.',
   sumStored:'In storage: it takes no part in battles and cannot leave.',
@@ -5832,6 +5892,7 @@ function chanceOn(){return !!(CONFIG.secondChance&&CONFIG.secondChance.on)} // (
 const winsOf=m=>Number.isInteger(m.wins)&&m.wins>0?m.wins:0;
 const chanceNeed=m=>Math.max(0,CONFIG.secondChance.wins-winsOf(m)); // wins still needed
 const forgives=m=>chanceOn()&&!!m&&!m.bonded&&chanceNeed(m)===0; // true: a loss that picks it does not take it
+const noForgiveWhy=m=>chanceOn()&&m&&!m.bonded&&!forgives(m)?shT('sumNoForgive').split('{w}').join(Math.min(winsOf(m),CONFIG.secondChance.wins)).split('{n}').join(CONFIG.secondChance.wins):''; // CLAUDE CALL: one line, only with the switch on and a countable monster
 const winsTxt=n=>`${n} more ${n===1?'battle':'battles'}`;
 function ableVictim(){return lossVictim(S.party.filter(m=>m.hp>0),null,null)} // outside a battle: of those able to fight now
 function riskMon(pool){const p=pool.filter(m=>!m.bonded);if(!p.length)return null;return p.slice().sort((a,b)=>a.respect-b.respect||a.lvl-b.lvl)[0]}
@@ -5885,7 +5946,7 @@ function preHeal(){if(S.screen!=='pre'||B)return;const id=preTonic();if(!id||pre
 const preHealHtml=()=>{const id=preTonic(),m=S.party.find(m=>m.hp>0);return id?`<button id="pre-heal" onclick="preHeal()">${ITEMS[id].n} for ${dn(m)} <span class="small">+${ITEMS[id].heal} HP · ${bagCount(id)} left</span></button>`:''};
 function preLeadHtml(risk){
   if(S.party.length<2)return '';const li=S.party.findIndex(m=>m.hp>0);
-  return `<h2>Who goes first?</h2><div class="grid" id="pre-lead">${S.party.map((m,i)=>`<button class="${i===li?'on':''}" ${m.hp>0?`onclick="preLead(${i})"`:'disabled'} data-pi="${i}"><span class="onnm">${monIcon(m.sp)}<b>${dn(m)}</b></span><span class="type ${SP[m.sp].t}">${SP[m.sp].t}</span> <span class="small">Lv ${m.lvl} · ${m.hp>0?`HP ${m.hp}/${st(m).hp}`:'Down'}${m===risk&&!forgives(m)?' · <span class="acc low">at risk</span>':''}</span></button>`).join('')}</div>`;
+  return `<h2>Who goes first?</h2><div class="grid" id="pre-lead">${S.party.map((m,i)=>`<button class="${i===li?'on':''}" ${m.hp>0?`onclick="preLead(${i})"`:'disabled'} data-pi="${i}"><span class="onnm">${monIcon(m.sp)}<b>${dn(m)}</b></span><span class="type ${SP[m.sp].t}">${SP[m.sp].t}</span> <span class="small">Lv ${m.lvl} · ${m.hp>0?`HP ${m.hp}/${st(m).hp}`:'Down'}${m===risk&&!forgives(m)?' <span class="acc low">· at risk</span>':''}</span></button>`).join('')}</div>`;
 }
 function preBack(){W.declined=S.preEnt||null;go('world')}
 const DOWN_LINE='Your whole team is down. Rest first.'; // (it used to name the lab; you may now be put beside a Healer)
@@ -5905,7 +5966,9 @@ function battleShut(){
   if(t<Math.min(P.guardMax,P.guardMs+GUARD_MORE)*g||(PRESS_AT<BATTLE_AT&&t<P.guardMax*g)){if(t<P.guardMax*g)GUARD_MORE=Math.max(GUARD_MORE,t/Math.max(g,.01)+P.guardMore-P.guardMs);return true}
   return false;
 }
-if(typeof document!=='undefined')document.addEventListener('click',e=>{if(e.isTrusted&&S&&S.screen==='battle'&&e.target.closest&&e.target.closest('#b-moves,#b-acts')&&battleShut()){e.stopPropagation();e.preventDefault()}},true);
+if(typeof document!=='undefined')document.addEventListener('click',e=>{if(e.isTrusted&&S&&S.screen==='battle'&&e.target.closest&&e.target.closest('#b-moves,#b-acts')&&battleShut()){e.stopPropagation();e.preventDefault();
+  // CLAUDE CALL (C135, Dec 27): a brief "not yet" on the tapped button (a class only: no render, no rule, the guard is unchanged; CONFIG.playtest.notYet:false = no sign)
+  const P=CONFIG.playtest,bt=e.target.closest('button');if(ptOn()&&P.notYet!==false&&bt){bt.classList.remove('notyet');void bt.offsetWidth;bt.classList.add('notyet');setTimeout(()=>bt.classList.remove('notyet'),(P.notYetMs||350)*guardSpeed()+50)}}},true);
 function startBattle(kind,t,foes){
   delete S.enc; // the encounter that was owed (if any) is this battle
   const lead=S.party.findIndex(m=>m.hp>0);
@@ -6114,9 +6177,9 @@ async function endBattle(res){
         if(forgives(lost)){lost.wins=0;B.summary.push(`♥ ${lostName} nearly left you, but you have won together before. It stays this time. Win ${winsTxt(CONFIG.secondChance.wins)} with it before you lose again, or it may go.`)} // (CONFIG.secondChance)
         else{ // CLAUDE CALL: its label is worked out BEFORE it leaves the party, then kept (saves without it fall back to dn)
         S.party=S.party.filter(m=>m!==lost);S.leftN=lostN()+1;if(ptOn()){S.lostTell=lostName;(S.gone=Array.isArray(S.gone)?S.gone.slice(-59):[]).push([lostName,lost.sp,lost.lvl,Math.round(lost.respect),B.kind==='trainer'?B.trainer.n:''])} // gone: the last page of the Monster book // lostTell: the next Healer says one line about it // (the credits and the share card count them)
-        B.lost={m:lost,respect:lost.respect,poolSize:pool.length,fought:fought.length,label:lostName}; // fought: how many took part, Bonded ones included
+        B.lost={m:lost,respect:lost.respect,poolSize:pool.length,fought:fought.length,label:lostName,why:noForgiveWhy(lost)}; // fought: how many took part, Bonded ones included
         const lw=leftWhy(B.lost,lostName);
-        B.summary.push(B.kind==='trainer'?`✖ ${lw} It leaves with ${theName(B.trainer)}.`:`✖ ${lw} It runs off into the wild.`);}
+        B.summary.push(B.kind==='trainer'?`✖ ${lw} It leaves with ${theName(B.trainer)}.`:`✖ ${lw} It runs off into the wild.`);if(B.lost.why)B.summary.push(B.lost.why);}
       } else B.summary.push(fought.length===1?`${dn(fought[0])} is Bonded. It stays with you.`:'Every monster that fought is Bonded. No one leaves.');
     }
     healParty(); // HP and uses
@@ -8794,6 +8857,7 @@ function onStep(tile){
 // whatever the player is facing. Facing nothing does nothing.
 function worldInteract(){
   if(W.ui){uiA();return}
+  if(S.screen==='world'&&(W.lock||W.warping)&&!W.moving&&ptOn()&&CONFIG.playtest.calmLock!==false)W.talkEnd=performance.now(); // CLAUDE CALL (C135, Dec 27): a press mashed while a sequence holds the lock (after the last line, before the player is free) keeps the calm window open, so the first press after it does not begin the same talk again (CONFIG.playtest.calmLock:false = old)
   if(S.screen!=='world'||W.moving||W.warping||W.lock)return;
   if(ptOn()&&performance.now()-(W.talkEnd||-1e9)<CONFIG.playtest.calmMs*guardSpeed()){W.talkEnd=performance.now();return} // (playtest: a tap too many began the same talk again)
   const t=facingTile(),e=entAt(t.map,t.x,t.y);
@@ -9736,7 +9800,7 @@ function tiersHelp(){
   return a.map(x=>`\n    <li>${x}</li>`).join('');
 }
 // The short version, above the numbers (playtest: six of ten called the page a wall).
-const respectPlain=()=>`<div class="wplain" id="w-plain"><p>Your monsters stay because they respect you.</p><p>Fight beside them and it grows. The harder the fight, the more it grows.</p><p>Lose a battle, and the one that fought and respects you least <b>leaves for good</b>.</p>${chanceOn()?`<p>Win ${CONFIG.secondChance.wins} battles with a monster and it will <b>forgive one loss</b>. Win ${CONFIG.secondChance.wins} more and it will forgive another.</p>`:''}<p>At 100 a monster is <b>Bonded</b>. It never leaves.</p></div><div class="wsec">The exact numbers</div>`;
+const respectPlain=()=>`<div class="wplain" id="w-plain"><p>Your monsters stay because they respect you.</p><p>Fight beside them and it grows. The harder the fight, the more it grows.</p><p>Lose a battle, and the one that fought and respects you least <b>leaves for good</b>.</p>${chanceOn()?`<p>Win ${CONFIG.secondChance.wins} battles with a monster and it will <b>forgive one loss</b>. Win ${CONFIG.secondChance.wins} more and it will forgive another.</p>`:''}<p>At 100 a monster is <b>Bonded</b>. It never leaves.</p>${ptOn()&&CONFIG.playtest.capNote!==false?`<p>${shT('capNote').split('{cap}').join(String(obeyCap())).split('{mid}').join(String(CONFIG.midCap))}</p>`:''}</div><div class="wsec">The exact numbers</div>`; // (CLAUDE CALL, C135, Dec 27: what the pause menu's "Respect cap: Lv N" means; the menu row links here)
 const respectHelp=()=>`<ul>
     <li>Only monsters that fight get XP. No XP share.</li>
     <li>Face a higher-level foe (on the field for at least one enemy turn): 1x respect.</li>
@@ -10398,7 +10462,7 @@ function render(){
     ${B.note?`<div class="runeline" id="b-note">${B.note}</div>`:''}<div class="log">${B.log.slice(-5).map(l=>`<div>${l}</div>`).join('')}</div>`;
     const dis=B.busy?'disabled':'',suitBtn=B.kind==='trainer'&&suitHave(); // (CONFIG.suit)
     // Who can come in: a two-column panel (#b-switch) that takes the place of the move buttons.
-    const swList=()=>S.party.map((x,i)=>i!==B.ai&&x.hp>0?`<button ${dis} onclick="act('switch',${i})"><span class="onnm">${monIcon(x.sp)}<b>${dn1(x)}</b> <span class="small">Lv ${x.lvl}</span></span><span class="type ${SP[x.sp].t}">${SP[x.sp].t}</span> <span class="small">HP ${x.hp}/${st(x).hp} · ${statOf(x)?STAT_T[statOf(x)]+' · ':''}${x.bonded?'★ Bonded':'respect '+Math.round(x.respect)}${ptOn()&&lossVictim(S.party.filter(y=>y===x||B.fought.has(y.uid)),B.trainer,B.faintOrder)===x?' · <span class="acc low">leaves if you lose</span>':''}</span></button>`:'').join('');
+    const swList=()=>S.party.map((x,i)=>i!==B.ai&&x.hp>0?`<button ${dis} onclick="act('switch',${i})"><span class="onnm">${monIcon(x.sp)}<b>${dn1(x)}</b> <span class="small">Lv ${x.lvl}</span></span><span class="type ${SP[x.sp].t}">${SP[x.sp].t}</span> <span class="small">HP ${x.hp}/${st(x).hp} · ${statOf(x)?STAT_T[statOf(x)]+' · ':''}${x.bonded?'★ Bonded':'respect '+Math.round(x.respect)}${ptOn()&&lossVictim(S.party.filter(y=>y===x||B.fought.has(y.uid)),B.trainer,B.faintOrder)===x&&!forgives(x)?' · <span class="acc low">leaves if you lose</span>':''}</span></button>`:'').join('');
     if(B.forced){
       h+=`<h2>${nm(m)} is down. Send out:</h2><div class="grid" id="b-switch">${swList()}</div>`;
     } else if(moneyOn()&&B.menu==='items'){
@@ -10439,7 +10503,7 @@ function render(){
     ${monBlob(m.sp,{attr:' id="lv-blob"'})}
     <div><b>${L.label||dn(m)}</b> <span class="small">Lv ${m.lvl}</span></div>
     <div class="line" id="lv2"><div class="lbl" style="width:200px;margin:0 auto"><span>Respect</span><span>${Math.round(L.respect)} / 100</span></div><div class="bar resp" style="margin:3px auto"><i id="lv-respbar" style="width:${L.respect}%;background:#c9a14a"></i></div><div class="small">${(L.fought||L.poolSize)>L.poolSize?(L.poolSize>1?`The lowest of the ${L.poolSize} that fought and are not Bonded.`:'The only one that fought and is not Bonded.'):L.poolSize>1?`The lowest of the ${L.poolSize} monsters that fought.`:'The only monster that fought.'}</div></div>
-    <div class="line" id="lv3">${leftWhy(L,L.label||dn(m))} ${where}${ptOn()?' It is gone for good.':''}</div>
+    <div class="line" id="lv3">${leftWhy(L,L.label||dn(m))} ${where}${ptOn()?' It is gone for good.':''}${typeof L.why==='string'&&L.why?' '+L.why:''}</div>
     <button class="line primary" id="lv4" onclick="event.stopPropagation();go('result')">Continue</button>
     </div>`;
   }
